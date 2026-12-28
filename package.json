@@ -1,0 +1,20 @@
+{
+  "name": "ai-github-code-reviewer",
+  "version": "2.0.0",
+  "private": true,
+  "description": "An AI code reviewer that proves each bug with a failing test",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "review": "node src/main.ts review",
+    "test": "node --test \"test/*.test.ts\"",
+    "types": "tsc --noEmit",
+    "exam:key": "node exam/check-key.ts",
+    "exam:score": "node exam/score.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.0"
+  }
+}

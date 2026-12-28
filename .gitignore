@@ -1,3 +1,6 @@
-backend/.env
 node_modules/
+.env
+*.pem
 cloudflared.exe
+exam/work/
+site/dist/
