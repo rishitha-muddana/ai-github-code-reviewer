@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/import.js",
+  "what": "The sample file writes big amounts as 1,284.50. parseFloat stops at the comma, so a $1,284.50 hotel is imported as $1.00.",
+  "fix": [
+    {
+      "file": "src/import.js",
+      "find": "parseFloat(amount)",
+      "replace": "parseFloat(amount.replaceAll(',', ''))"
+    }
+  ]
+}

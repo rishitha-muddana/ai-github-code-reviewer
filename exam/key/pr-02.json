@@ -1,0 +1,4 @@
+{
+  "bug": false,
+  "why": "Every loan comes from lend(), which always sets the due date. The check never did anything."
+}

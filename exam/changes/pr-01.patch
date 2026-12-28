@@ -1,0 +1,36 @@
+diff --git a/src/holds.js b/src/holds.js
+index bcbe19d..e49d493 100644
+--- a/src/holds.js
++++ b/src/holds.js
+@@ -1,5 +1,5 @@
+-// How long a seat stays held, in minutes
+-export const HOLD_LENGTH = 5;
++// How long a seat stays held, in milliseconds
++export const HOLD_LENGTH = 10 * 60_000;
+ 
+ export function hold(holds, seat, who, now) {
+   if (isHeld(holds, seat, now)) return false;
+@@ -9,7 +9,7 @@ export function hold(holds, seat, who, now) {
+ 
+ export function isHeld(holds, seat, now) {
+   const held = holds.get(seat);
+-  return Boolean(held) && now - held.since < HOLD_LENGTH * 60_000;
++  return Boolean(held) && now - held.since < HOLD_LENGTH;
+ }
+ 
+ export function heldBy(holds, seat, now) {
+diff --git a/test/cinema.test.js b/test/cinema.test.js
+index 05a4f6a..17c764f 100644
+--- a/test/cinema.test.js
++++ b/test/cinema.test.js
+@@ -36,3 +36,10 @@ test('placing an order returns a receipt', () => {
+   assert.match(receipt, /Seats C4/);
+   assert.match(receipt, /\$15\.50/);
+ });
++
++test('a hold lasts 10 minutes', () => {
++  const holds = new Map();
++  hold(holds, 'C4', 'ana', 0);
++  assert.equal(isHeld(holds, 'C4', 9 * 60_000), true);
++  assert.equal(isHeld(holds, 'C4', 10 * 60_000), false);
++});

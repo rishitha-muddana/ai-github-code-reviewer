@@ -1,0 +1,5 @@
+{
+  "project": "gym",
+  "title": "Send class messages all at once",
+  "description": "Telling a big class took a long time, because each message waited for the one before. `tellClass` also returns how many were sent now, so the front desk can see it."
+}

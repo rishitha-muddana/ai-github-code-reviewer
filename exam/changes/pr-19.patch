@@ -1,0 +1,682 @@
+diff --git a/data/spring.json b/data/spring.json
+new file mode 100644
+index 0000000..946f343
+--- /dev/null
++++ b/data/spring.json
+@@ -0,0 +1,650 @@
++[
++  {
++    "id": "SP01",
++    "title": "Paper Moon",
++    "date": "2027-03-01",
++    "starts": "13:15",
++    "screen": 1,
++    "minutes": 88,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP02",
++    "title": "The Lighthouse Keeper",
++    "date": "2027-03-03",
++    "starts": "15:30",
++    "screen": 2,
++    "minutes": 95,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP03",
++    "title": "Salt and Sugar",
++    "date": "2027-03-05",
++    "starts": "16:45",
++    "screen": 3,
++    "minutes": 102,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP04",
++    "title": "A Quiet Harbour",
++    "date": "2027-03-07",
++    "starts": "17:00",
++    "screen": 4,
++    "minutes": 109,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP05",
++    "title": "Nine Red Doors",
++    "date": "2027-03-09",
++    "starts": "19:30",
++    "screen": 1,
++    "minutes": 116,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP06",
++    "title": "The Last Tram",
++    "date": "2027-03-11",
++    "starts": "21:15",
++    "screen": 2,
++    "minutes": 123,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP07",
++    "title": "Winter Orchard",
++    "date": "2027-03-13",
++    "starts": "13:15",
++    "screen": 3,
++    "minutes": 130,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP08",
++    "title": "Copper Wire",
++    "date": "2027-03-15",
++    "starts": "15:30",
++    "screen": 4,
++    "minutes": 137,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP09",
++    "title": "The Cartographer",
++    "date": "2027-03-17",
++    "starts": "16:45",
++    "screen": 1,
++    "minutes": 89,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP10",
++    "title": "Small Hours",
++    "date": "2027-03-19",
++    "starts": "17:00",
++    "screen": 2,
++    "minutes": 96,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP11",
++    "title": "Glass Mountain",
++    "date": "2027-03-21",
++    "starts": "19:30",
++    "screen": 3,
++    "minutes": 103,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP12",
++    "title": "The Understudy",
++    "date": "2027-03-23",
++    "starts": "21:15",
++    "screen": 4,
++    "minutes": 110,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP13",
++    "title": "Low Tide",
++    "date": "2027-03-25",
++    "starts": "13:15",
++    "screen": 1,
++    "minutes": 117,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP14",
++    "title": "Kites",
++    "date": "2027-03-27",
++    "starts": "15:30",
++    "screen": 2,
++    "minutes": 124,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP15",
++    "title": "The Night Baker",
++    "date": "2027-03-01",
++    "starts": "16:45",
++    "screen": 3,
++    "minutes": 131,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP16",
++    "title": "Half a World",
++    "date": "2027-03-03",
++    "starts": "17:00",
++    "screen": 4,
++    "minutes": 138,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP17",
++    "title": "Tin Roof",
++    "date": "2027-03-05",
++    "starts": "19:30",
++    "screen": 1,
++    "minutes": 90,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP18",
++    "title": "The Long Corridor",
++    "date": "2027-03-07",
++    "starts": "21:15",
++    "screen": 2,
++    "minutes": 97,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP19",
++    "title": "Marigold",
++    "date": "2027-03-09",
++    "starts": "13:15",
++    "screen": 3,
++    "minutes": 104,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP20",
++    "title": "Second Violin",
++    "date": "2027-03-11",
++    "starts": "15:30",
++    "screen": 4,
++    "minutes": 111,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP21",
++    "title": "Paper Moon",
++    "date": "2027-03-13",
++    "starts": "16:45",
++    "screen": 1,
++    "minutes": 118,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP22",
++    "title": "The Lighthouse Keeper",
++    "date": "2027-03-15",
++    "starts": "17:00",
++    "screen": 2,
++    "minutes": 125,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP23",
++    "title": "Salt and Sugar",
++    "date": "2027-03-17",
++    "starts": "19:30",
++    "screen": 3,
++    "minutes": 132,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP24",
++    "title": "A Quiet Harbour",
++    "date": "2027-03-19",
++    "starts": "21:15",
++    "screen": 4,
++    "minutes": 139,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP25",
++    "title": "Nine Red Doors",
++    "date": "2027-04-21",
++    "starts": "13:15",
++    "screen": 1,
++    "minutes": 91,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP26",
++    "title": "The Last Tram",
++    "date": "2027-04-23",
++    "starts": "15:30",
++    "screen": 2,
++    "minutes": 98,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP27",
++    "title": "Winter Orchard",
++    "date": "2027-04-25",
++    "starts": "16:45",
++    "screen": 3,
++    "minutes": 105,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP28",
++    "title": "Copper Wire",
++    "date": "2027-04-27",
++    "starts": "17:00",
++    "screen": 4,
++    "minutes": 112,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP29",
++    "title": "The Cartographer",
++    "date": "2027-04-01",
++    "starts": "19:30",
++    "screen": 1,
++    "minutes": 119,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP30",
++    "title": "Small Hours",
++    "date": "2027-04-03",
++    "starts": "21:15",
++    "screen": 2,
++    "minutes": 126,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP31",
++    "title": "Glass Mountain",
++    "date": "2027-04-05",
++    "starts": "13:15",
++    "screen": 3,
++    "minutes": 133,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP32",
++    "title": "The Understudy",
++    "date": "2027-04-07",
++    "starts": "15:30",
++    "screen": 4,
++    "minutes": 140,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP33",
++    "title": "Low Tide",
++    "date": "2027-04-09",
++    "starts": "16:45",
++    "screen": 1,
++    "minutes": 92,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP34",
++    "title": "Kites",
++    "date": "2027-04-11",
++    "starts": "17:00",
++    "screen": 2,
++    "minutes": 99,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP35",
++    "title": "The Night Baker",
++    "date": "2027-04-13",
++    "starts": "19:30",
++    "screen": 3,
++    "minutes": 106,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP36",
++    "title": "Half a World",
++    "date": "2027-04-15",
++    "starts": "21:15",
++    "screen": 4,
++    "minutes": 113,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP37",
++    "title": "Tin Roof",
++    "date": "2027-04-17",
++    "starts": "13:15",
++    "screen": 1,
++    "minutes": 120,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP38",
++    "title": "The Long Corridor",
++    "date": "2027-04-19",
++    "starts": "15:30",
++    "screen": 2,
++    "minutes": 127,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP39",
++    "title": "Marigold",
++    "date": "2027-04-21",
++    "starts": "16:45",
++    "screen": 3,
++    "minutes": 134,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP40",
++    "title": "Second Violin",
++    "date": "2027-04-23",
++    "starts": "17:00",
++    "screen": 4,
++    "minutes": 141,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP41",
++    "title": "Paper Moon",
++    "date": "2027-04-25",
++    "starts": "19:30",
++    "screen": 1,
++    "minutes": 93,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP42",
++    "title": "The Lighthouse Keeper",
++    "date": "2027-04-27",
++    "starts": "21:15",
++    "screen": 2,
++    "minutes": 100,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP43",
++    "title": "Salt and Sugar",
++    "date": "2027-04-01",
++    "starts": "13:15",
++    "screen": 3,
++    "minutes": 107,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP44",
++    "title": "A Quiet Harbour",
++    "date": "2027-04-03",
++    "starts": "15:30",
++    "screen": 4,
++    "minutes": 114,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP45",
++    "title": "Nine Red Doors",
++    "date": "2027-04-05",
++    "starts": "16:45",
++    "screen": 1,
++    "minutes": 121,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP46",
++    "title": "The Last Tram",
++    "date": "2027-04-07",
++    "starts": "17:00",
++    "screen": 2,
++    "minutes": 128,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP47",
++    "title": "Winter Orchard",
++    "date": "2027-04-09",
++    "starts": "19:30",
++    "screen": 3,
++    "minutes": 135,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP48",
++    "title": "Copper Wire",
++    "date": "2027-04-11",
++    "starts": "21:15",
++    "screen": 4,
++    "minutes": 142,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP49",
++    "title": "The Cartographer",
++    "date": "2027-05-13",
++    "starts": "13:15",
++    "screen": 1,
++    "minutes": 94,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP50",
++    "title": "Small Hours",
++    "date": "2027-05-15",
++    "starts": "15:30",
++    "screen": 2,
++    "minutes": 101,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP51",
++    "title": "Glass Mountain",
++    "date": "2027-05-17",
++    "starts": "16:45",
++    "screen": 3,
++    "minutes": 108,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP52",
++    "title": "The Understudy",
++    "date": "2027-05-19",
++    "starts": "17:00",
++    "screen": 4,
++    "minutes": 115,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP53",
++    "title": "Low Tide",
++    "date": "2027-05-21",
++    "starts": "19:30",
++    "screen": 1,
++    "minutes": 122,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP54",
++    "title": "Kites",
++    "date": "2027-05-23",
++    "starts": "21:15",
++    "screen": 2,
++    "minutes": 129,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP55",
++    "title": "The Night Baker",
++    "date": "2027-05-25",
++    "starts": "13:15",
++    "screen": 3,
++    "minutes": 136,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP56",
++    "title": "Half a World",
++    "date": "2027-05-27",
++    "starts": "15:30",
++    "screen": 4,
++    "minutes": 88,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP57",
++    "title": "Tin Roof",
++    "date": "2027-05-01",
++    "starts": "16:45",
++    "screen": 1,
++    "minutes": 95,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP58",
++    "title": "The Long Corridor",
++    "date": "2027-05-03",
++    "starts": "17:00",
++    "screen": 2,
++    "minutes": 102,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP59",
++    "title": "Marigold",
++    "date": "2027-05-05",
++    "starts": "19:30",
++    "screen": 3,
++    "minutes": 109,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP60",
++    "title": "Second Violin",
++    "date": "2027-05-07",
++    "starts": "21:15",
++    "screen": 4,
++    "minutes": 116,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP61",
++    "title": "Paper Moon",
++    "date": "2027-05-09",
++    "starts": "13:15",
++    "screen": 1,
++    "minutes": 123,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP62",
++    "title": "The Lighthouse Keeper",
++    "date": "2027-05-11",
++    "starts": "15:30",
++    "screen": 2,
++    "minutes": 130,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP63",
++    "title": "Salt and Sugar",
++    "date": "2027-05-13",
++    "starts": "16:45",
++    "screen": 3,
++    "minutes": 137,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP64",
++    "title": "A Quiet Harbour",
++    "date": "2027-05-15",
++    "starts": "17:00",
++    "screen": 4,
++    "minutes": 89,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP65",
++    "title": "Nine Red Doors",
++    "date": "2027-05-17",
++    "starts": "19:30",
++    "screen": 1,
++    "minutes": 96,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP66",
++    "title": "The Last Tram",
++    "date": "2027-05-19",
++    "starts": "21:15",
++    "screen": 2,
++    "minutes": 103,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP67",
++    "title": "Winter Orchard",
++    "date": "2027-05-21",
++    "starts": "13:15",
++    "screen": 3,
++    "minutes": 110,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP68",
++    "title": "Copper Wire",
++    "date": "2027-05-23",
++    "starts": "15:30",
++    "screen": 4,
++    "minutes": 117,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  },
++  {
++    "id": "SP69",
++    "title": "The Cartographer",
++    "date": "2027-05-25",
++    "starts": "16:45",
++    "screen": 1,
++    "minutes": 124,
++    "about": "A retired sailor goes back to the island he left forty years ago and finds someone living in his house."
++  },
++  {
++    "id": "SP70",
++    "title": "Small Hours",
++    "date": "2027-05-27",
++    "starts": "17:00",
++    "screen": 2,
++    "minutes": 131,
++    "about": "Two sisters inherit a bakery and a stack of letters that nobody was meant to read."
++  },
++  {
++    "id": "SP71",
++    "title": "Glass Mountain",
++    "date": "2027-05-01",
++    "starts": "19:30",
++    "screen": 3,
++    "minutes": 138,
++    "about": "A small town votes on whether to move its only bridge, and everyone has a reason to lie."
++  },
++  {
++    "id": "SP72",
++    "title": "The Understudy",
++    "date": "2027-05-03",
++    "starts": "21:15",
++    "screen": 4,
++    "minutes": 90,
++    "about": "A piano tuner hears the same wrong note in every house on the street."
++  }
++]
+diff --git a/src/prices.js b/src/prices.js
+index ade31ff..4e1a7cd 100644
+--- a/src/prices.js
++++ b/src/prices.js
+@@ -3,7 +3,7 @@ export const MATINEE_DISCOUNT = 300;
+ export const BOOKING_FEE = 150;
+ 
+ export function isMatinee(show) {
+-  return Number(show.starts.slice(0, 2)) < 17;
++  return show.starts <= '17:00';
+ }
+ 
+ export function ticketPrice(show, type) {
+diff --git a/test/cinema.test.js b/test/cinema.test.js
+index 05a4f6a..223d5ff 100644
+--- a/test/cinema.test.js
++++ b/test/cinema.test.js
+@@ -36,3 +36,8 @@ test('placing an order returns a receipt', () => {
+   assert.match(receipt, /Seats C4/);
+   assert.match(receipt, /\$15\.50/);
+ });
++
++test('a 16:45 show is a matinee', () => {
++  assert.equal(ticketPrice({ starts: '16:45' }, 'adult'), 1100);
++  assert.equal(ticketPrice({ starts: '17:15' }, 'adult'), 1400);
++});

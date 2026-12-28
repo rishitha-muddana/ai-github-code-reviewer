@@ -1,0 +1,5 @@
+{
+  "project": "cinema",
+  "title": "Hold seats for 10 minutes",
+  "description": "People run out of time on the payment page, so a hold now lasts 10 minutes. The length is in milliseconds from now on, so we can stop multiplying it."
+}

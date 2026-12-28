@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/money.js",
+  "what": "Each share is rounded on its own, so the shares can lose or gain a cent. The README says they must always add up to the total.",
+  "fix": [
+    {
+      "file": "src/money.js",
+      "find": "  return percents.map((percent) => Math.round(cents * percent / 100));",
+      "replace": "  const shares = percents.map((percent) => Math.floor(cents * percent / 100));\n  let extra = cents - shares.reduce((a, b) => a + b, 0);\n  return shares.map((share) => share + (extra-- > 0 ? 1 : 0));"
+    }
+  ]
+}

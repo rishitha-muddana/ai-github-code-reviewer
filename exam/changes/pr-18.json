@@ -1,0 +1,5 @@
+{
+  "project": "notes",
+  "title": "Keep the notes people come back to",
+  "description": "The cache forgot the oldest note even if someone had just opened it. A Map remembers the order things were added, so putting a note back in makes it the newest."
+}

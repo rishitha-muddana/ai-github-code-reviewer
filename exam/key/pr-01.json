@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/countdown.js",
+  "what": "HOLD_LENGTH is now in milliseconds, but the payment timer still multiplies it by 60,000, so it shows 600000:00 instead of 10:00.",
+  "fix": [
+    {
+      "file": "src/countdown.js",
+      "find": "held.since + HOLD_LENGTH * 60_000",
+      "replace": "held.since + HOLD_LENGTH"
+    }
+  ]
+}

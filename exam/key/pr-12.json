@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/trash.js",
+  "what": "The list hides any note that has a deletedAt field, even an undefined one. A restored note leaves the trash but never comes back to the list.",
+  "fix": [
+    {
+      "file": "src/trash.js",
+      "find": "note.deletedAt = undefined;",
+      "replace": "delete note.deletedAt;"
+    }
+  ]
+}

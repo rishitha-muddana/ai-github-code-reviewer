@@ -1,0 +1,30 @@
+diff --git a/src/cancel.js b/src/cancel.js
+index f72f1ad..cc3f451 100644
+--- a/src/cancel.js
++++ b/src/cancel.js
+@@ -5,5 +5,7 @@ export function cancel(gymClass, member) {
+   if (place === -1) return false;
+   gymClass.people.splice(place, 1);
+   giveBackVisit(member);
++  const next = gymClass.waiting.shift();
++  if (next) gymClass.people.push(next);
+   return true;
+ }
+diff --git a/test/gym.test.js b/test/gym.test.js
+index a7fcbee..b41f7c4 100644
+--- a/test/gym.test.js
++++ b/test/gym.test.js
+@@ -47,3 +47,13 @@ test('messages everyone in a class', async () => {
+   await tellClass({ send: async (message) => sent.push(message.to) }, gymClass, 'Moved to room 2');
+   assert.deepEqual(sent, ['ana@example.com', 'ben@example.com']);
+ });
++
++test('a free place goes to the next person waiting', () => {
++  const gymClass = yoga(1);
++  const [ana, ben] = [person('ana'), person('ben')];
++  book(gymClass, ana);
++  book(gymClass, ben);
++  cancel(gymClass, ana);
++  assert.deepEqual(gymClass.people, [ben]);
++  assert.deepEqual(gymClass.waiting, []);
++});

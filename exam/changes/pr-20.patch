@@ -1,0 +1,12 @@
+diff --git a/src/reminders.js b/src/reminders.js
+index e19c869..d5022cb 100644
+--- a/src/reminders.js
++++ b/src/reminders.js
+@@ -12,5 +12,6 @@ export function dueSoon(library, today) {
+ }
+ 
+ export function reminderText(loan) {
+-  return `Your book is due on ${loan.due}.`;
++  const day = new Date(loan.due).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
++  return `Your book is due on ${day}.`;
+ }

@@ -1,0 +1,18 @@
+diff --git a/src/messages.js b/src/messages.js
+index afa955c..a25cab7 100644
+--- a/src/messages.js
++++ b/src/messages.js
+@@ -2,6 +2,12 @@ export async function send(mailer, member, text) {
+   await mailer.send({ to: member.email, text });
+ }
+ 
++// Returns how many messages were sent
+ export async function tellClass(mailer, gymClass, text) {
+-  for (const member of gymClass.people) await send(mailer, member, text);
++  let sent = 0;
++  gymClass.people.forEach(async (member) => {
++    await send(mailer, member, text);
++    sent += 1;
++  });
++  return sent;
+ }

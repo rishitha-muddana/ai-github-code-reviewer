@@ -1,0 +1,39 @@
+diff --git a/src/import.js b/src/import.js
+new file mode 100644
+index 0000000..c9f2777
+--- /dev/null
++++ b/src/import.js
+@@ -0,0 +1,12 @@
++// Splits a line into cells. A cell in quotes can have commas in it.
++function cells(line) {
++  return line.match(/"[^"]*"|[^,]+/g).map((cell) => cell.replace(/^"|"$/g, ''));
++}
++
++// The first line has the column names
++export function readBankFile(text) {
++  return text.trim().split('\n').slice(1).map((line) => {
++    const [date, note, amount] = cells(line);
++    return { date, note, cents: Math.round(parseFloat(amount) * 100) };
++  });
++}
+diff --git a/test/splitter.test.js b/test/splitter.test.js
+index 8ddbaeb..f0ae905 100644
+--- a/test/splitter.test.js
++++ b/test/splitter.test.js
+@@ -4,6 +4,7 @@ import { splitEvenly } from '../src/money.js';
+ import { balances } from '../src/balances.js';
+ import { settle } from '../src/settle.js';
+ import { describe } from '../src/describe.js';
++import { readBankFile } from '../src/import.js';
+ 
+ const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+ 
+@@ -29,3 +30,8 @@ test('settling brings everyone back to zero', () => {
+ test('describes an expense', () => {
+   assert.equal(describe({ paidBy: 'ana', cents: 1250, note: 'lunch' }), 'ana paid 12.50 for lunch');
+ });
++
++test('reads a bank file', () => {
++  const [boat] = readBankFile('Date,Description,Amount\n2026-05-04,"Boat trip, harbour",140.00\n');
++  assert.deepEqual(boat, { date: '2026-05-04', note: 'Boat trip, harbour', cents: 14000 });
++});

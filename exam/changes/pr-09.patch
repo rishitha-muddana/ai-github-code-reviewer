@@ -1,0 +1,290 @@
+diff --git a/src/countries.js b/src/countries.js
+new file mode 100644
+index 0000000..61b83be
+--- /dev/null
++++ b/src/countries.js
+@@ -0,0 +1,35 @@
++import at from './countries/at.js';
++import be from './countries/be.js';
++import bg from './countries/bg.js';
++import ch from './countries/ch.js';
++import cy from './countries/cy.js';
++import cz from './countries/cz.js';
++import de from './countries/de.js';
++import dk from './countries/dk.js';
++import ee from './countries/ee.js';
++import es from './countries/es.js';
++import fi from './countries/fi.js';
++import fr from './countries/fr.js';
++import gb from './countries/gb.js';
++import gr from './countries/gr.js';
++import hr from './countries/hr.js';
++import hu from './countries/hu.js';
++import ie from './countries/ie.js';
++import it from './countries/it.js';
++import lt from './countries/lt.js';
++import lu from './countries/lu.js';
++import lv from './countries/lv.js';
++import mt from './countries/mt.js';
++import nl from './countries/nl.js';
++import no_ from './countries/no.js';
++import pl from './countries/pl.js';
++import pt from './countries/pt.js';
++import ro from './countries/ro.js';
++import se from './countries/se.js';
++import si from './countries/si.js';
++import sk from './countries/sk.js';
++import us from './countries/us.js';
++
++const all = [at, be, bg, ch, cy, cz, de, dk, ee, es, fi, fr, gb, gr, hr, hu, ie, it, lt, lu, lv, mt, nl, no_, pl, pt, ro, se, si, sk, us];
++
++export const countries = Object.fromEntries(all.map((country) => [country.code, country]));
+diff --git a/src/countries/at.js b/src/countries/at.js
+new file mode 100644
+index 0000000..d6d2318
+--- /dev/null
++++ b/src/countries/at.js
+@@ -0,0 +1 @@
++export default { code: 'AT', name: 'Austria', eu: true };
+diff --git a/src/countries/be.js b/src/countries/be.js
+new file mode 100644
+index 0000000..f0efe2e
+--- /dev/null
++++ b/src/countries/be.js
+@@ -0,0 +1 @@
++export default { code: 'BE', name: 'Belgium', eu: true };
+diff --git a/src/countries/bg.js b/src/countries/bg.js
+new file mode 100644
+index 0000000..531a192
+--- /dev/null
++++ b/src/countries/bg.js
+@@ -0,0 +1 @@
++export default { code: 'BG', name: 'Bulgaria', eu: true };
+diff --git a/src/countries/ch.js b/src/countries/ch.js
+new file mode 100644
+index 0000000..6ce5b0d
+--- /dev/null
++++ b/src/countries/ch.js
+@@ -0,0 +1 @@
++export default { code: 'CH', name: 'Switzerland', eu: false };
+diff --git a/src/countries/cy.js b/src/countries/cy.js
+new file mode 100644
+index 0000000..8b0e268
+--- /dev/null
++++ b/src/countries/cy.js
+@@ -0,0 +1 @@
++export default { code: 'CY', name: 'Cyprus', eu: true };
+diff --git a/src/countries/cz.js b/src/countries/cz.js
+new file mode 100644
+index 0000000..dc9ccd1
+--- /dev/null
++++ b/src/countries/cz.js
+@@ -0,0 +1 @@
++export default { code: 'CZ', name: 'Czechia', eu: true };
+diff --git a/src/countries/de.js b/src/countries/de.js
+new file mode 100644
+index 0000000..f02fdb1
+--- /dev/null
++++ b/src/countries/de.js
+@@ -0,0 +1 @@
++export default { code: 'DE', name: 'Germany', eu: true };
+diff --git a/src/countries/dk.js b/src/countries/dk.js
+new file mode 100644
+index 0000000..5947bda
+--- /dev/null
++++ b/src/countries/dk.js
+@@ -0,0 +1 @@
++export default { code: 'DK', name: 'Denmark', eu: true };
+diff --git a/src/countries/ee.js b/src/countries/ee.js
+new file mode 100644
+index 0000000..a72c63b
+--- /dev/null
++++ b/src/countries/ee.js
+@@ -0,0 +1 @@
++export default { code: 'EE', name: 'Estonia', eu: true };
+diff --git a/src/countries/es.js b/src/countries/es.js
+new file mode 100644
+index 0000000..f327867
+--- /dev/null
++++ b/src/countries/es.js
+@@ -0,0 +1 @@
++export default { code: 'ES', name: 'Spain', eu: true };
+diff --git a/src/countries/fi.js b/src/countries/fi.js
+new file mode 100644
+index 0000000..0bdc324
+--- /dev/null
++++ b/src/countries/fi.js
+@@ -0,0 +1 @@
++export default { code: 'FI', name: 'Finland', eu: true };
+diff --git a/src/countries/fr.js b/src/countries/fr.js
+new file mode 100644
+index 0000000..f7882b9
+--- /dev/null
++++ b/src/countries/fr.js
+@@ -0,0 +1 @@
++export default { code: 'FR', name: 'France', eu: true };
+diff --git a/src/countries/gb.js b/src/countries/gb.js
+new file mode 100644
+index 0000000..79bad79
+--- /dev/null
++++ b/src/countries/gb.js
+@@ -0,0 +1 @@
++export default { code: 'GB', name: 'United Kingdom', eu: false };
+diff --git a/src/countries/gr.js b/src/countries/gr.js
+new file mode 100644
+index 0000000..3ef8930
+--- /dev/null
++++ b/src/countries/gr.js
+@@ -0,0 +1 @@
++export default { code: 'GR', name: 'Greece', eu: true };
+diff --git a/src/countries/hr.js b/src/countries/hr.js
+new file mode 100644
+index 0000000..cc1276d
+--- /dev/null
++++ b/src/countries/hr.js
+@@ -0,0 +1 @@
++export default { code: 'HR', name: 'Croatia', eu: true };
+diff --git a/src/countries/hu.js b/src/countries/hu.js
+new file mode 100644
+index 0000000..0a5f9ce
+--- /dev/null
++++ b/src/countries/hu.js
+@@ -0,0 +1 @@
++export default { code: 'HU', name: 'Hungary', eu: true };
+diff --git a/src/countries/ie.js b/src/countries/ie.js
+new file mode 100644
+index 0000000..4285ba6
+--- /dev/null
++++ b/src/countries/ie.js
+@@ -0,0 +1 @@
++export default { code: 'IE', name: 'Ireland', eu: true };
+diff --git a/src/countries/it.js b/src/countries/it.js
+new file mode 100644
+index 0000000..f07d6c1
+--- /dev/null
++++ b/src/countries/it.js
+@@ -0,0 +1 @@
++export default { code: 'IT', name: 'Italy', eu: true };
+diff --git a/src/countries/lt.js b/src/countries/lt.js
+new file mode 100644
+index 0000000..e033221
+--- /dev/null
++++ b/src/countries/lt.js
+@@ -0,0 +1 @@
++export default { code: 'LT', name: 'Lithuania', eu: true };
+diff --git a/src/countries/lu.js b/src/countries/lu.js
+new file mode 100644
+index 0000000..ae4acd5
+--- /dev/null
++++ b/src/countries/lu.js
+@@ -0,0 +1 @@
++export default { code: 'LU', name: 'Luxembourg', eu: true };
+diff --git a/src/countries/lv.js b/src/countries/lv.js
+new file mode 100644
+index 0000000..20718cb
+--- /dev/null
++++ b/src/countries/lv.js
+@@ -0,0 +1 @@
++export default { code: 'LV', name: 'Latvia', eu: true };
+diff --git a/src/countries/mt.js b/src/countries/mt.js
+new file mode 100644
+index 0000000..c96ae0e
+--- /dev/null
++++ b/src/countries/mt.js
+@@ -0,0 +1 @@
++export default { code: 'MT', name: 'Malta', eu: true };
+diff --git a/src/countries/nl.js b/src/countries/nl.js
+new file mode 100644
+index 0000000..063e9a0
+--- /dev/null
++++ b/src/countries/nl.js
+@@ -0,0 +1 @@
++export default { code: 'NL', name: 'Netherlands', eu: true };
+diff --git a/src/countries/no.js b/src/countries/no.js
+new file mode 100644
+index 0000000..5fe22f7
+--- /dev/null
++++ b/src/countries/no.js
+@@ -0,0 +1 @@
++export default { code: 'NO', name: 'Norway', eu: false };
+diff --git a/src/countries/pl.js b/src/countries/pl.js
+new file mode 100644
+index 0000000..88312ee
+--- /dev/null
++++ b/src/countries/pl.js
+@@ -0,0 +1 @@
++export default { code: 'PL', name: 'Poland', eu: true };
+diff --git a/src/countries/pt.js b/src/countries/pt.js
+new file mode 100644
+index 0000000..1043a98
+--- /dev/null
++++ b/src/countries/pt.js
+@@ -0,0 +1 @@
++export default { code: 'PT', name: 'Portugal', eu: true };
+diff --git a/src/countries/ro.js b/src/countries/ro.js
+new file mode 100644
+index 0000000..2d94ecd
+--- /dev/null
++++ b/src/countries/ro.js
+@@ -0,0 +1 @@
++export default { code: 'RO', name: 'Romania', eu: true };
+diff --git a/src/countries/se.js b/src/countries/se.js
+new file mode 100644
+index 0000000..5c8496b
+--- /dev/null
++++ b/src/countries/se.js
+@@ -0,0 +1 @@
++export default { code: 'SE', name: 'Sweden', eu: true };
+diff --git a/src/countries/si.js b/src/countries/si.js
+new file mode 100644
+index 0000000..fda05fe
+--- /dev/null
++++ b/src/countries/si.js
+@@ -0,0 +1 @@
++export default { code: 'SI', name: 'Slovenia', eu: true };
+diff --git a/src/countries/sk.js b/src/countries/sk.js
+new file mode 100644
+index 0000000..0e8235f
+--- /dev/null
++++ b/src/countries/sk.js
+@@ -0,0 +1 @@
++export default { code: 'SK', name: 'Slovakia', eu: true };
+diff --git a/src/countries/us.js b/src/countries/us.js
+new file mode 100644
+index 0000000..63baf4d
+--- /dev/null
++++ b/src/countries/us.js
+@@ -0,0 +1 @@
++export default { code: 'US', name: 'United States', eu: false };
+diff --git a/src/customs.js b/src/customs.js
+new file mode 100644
+index 0000000..43ea0f3
+--- /dev/null
++++ b/src/customs.js
+@@ -0,0 +1,5 @@
++import { countries } from './countries.js';
++
++export function needsCustomsForm(from, to) {
++  return !(countries[from].eu && countries[to].eu);
++}
+diff --git a/test/parcels.test.js b/test/parcels.test.js
+index 01a70fa..fcb3743 100644
+--- a/test/parcels.test.js
++++ b/test/parcels.test.js
+@@ -6,6 +6,7 @@ import { readForm } from '../src/form.js';
+ import { label } from '../src/labels.js';
+ import { labelPage } from '../src/print.js';
+ import { addEvent, status, summary } from '../src/tracking.js';
++import { needsCustomsForm } from '../src/customs.js';
+ 
+ test('light boxes are charged by size', () => {
+   assert.equal(chargeableGrams({ grams: 500, length: 50, width: 40, height: 30 }), 12000);
+@@ -32,3 +33,8 @@ test('shows the newest status', () => {
+   assert.equal(status(parcel), 'delivered');
+   assert.match(summary(parcel), /P-1: delivered/);
+ });
++
++test('parcels that leave the EU need a customs form', () => {
++  assert.equal(needsCustomsForm('FR', 'DE'), false);
++  assert.equal(needsCustomsForm('FR', 'US'), true);
++});

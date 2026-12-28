@@ -1,0 +1,5 @@
+{
+  "project": "cinema",
+  "title": "Charge the booking fee once per order",
+  "description": "The $1.50 fee is now for the whole order instead of for each ticket. The box office asked for this."
+}

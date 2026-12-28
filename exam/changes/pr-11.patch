@@ -1,0 +1,36 @@
+diff --git a/src/money.js b/src/money.js
+index 81396fa..190fc28 100644
+--- a/src/money.js
++++ b/src/money.js
+@@ -6,6 +6,11 @@ export function splitEvenly(cents, people) {
+   return Array.from({ length: people }, (_, i) => share + (i < extra ? 1 : 0));
+ }
+ 
++// Splits an amount by percentage, for example [50, 30, 20]
++export function splitByPercent(cents, percents) {
++  return percents.map((percent) => Math.round(cents * percent / 100));
++}
++
+ export function money(cents) {
+   return (cents / 100).toFixed(2);
+ }
+diff --git a/test/splitter.test.js b/test/splitter.test.js
+index 8ddbaeb..2789a67 100644
+--- a/test/splitter.test.js
++++ b/test/splitter.test.js
+@@ -1,6 +1,6 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+-import { splitEvenly } from '../src/money.js';
++import { splitEvenly, splitByPercent } from '../src/money.js';
+ import { balances } from '../src/balances.js';
+ import { settle } from '../src/settle.js';
+ import { describe } from '../src/describe.js';
+@@ -29,3 +29,7 @@ test('settling brings everyone back to zero', () => {
+ test('describes an expense', () => {
+   assert.equal(describe({ paidBy: 'ana', cents: 1250, note: 'lunch' }), 'ana paid 12.50 for lunch');
+ });
++
++test('splits by percentage', () => {
++  assert.deepEqual(splitByPercent(1000, [50, 30, 20]), [500, 300, 200]);
++});

@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "the change",
+  "file": "src/pages.js",
+  "what": "slice() takes an end position, not a length, so every page after the first comes back empty.",
+  "fix": [
+    {
+      "file": "src/pages.js",
+      "find": "notes.slice(number * size, size)",
+      "replace": "notes.slice(number * size, (number + 1) * size)"
+    }
+  ]
+}

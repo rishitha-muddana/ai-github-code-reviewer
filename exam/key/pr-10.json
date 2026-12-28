@@ -1,0 +1,4 @@
+{
+  "bug": false,
+  "why": "Going from < 7 to <= 14 looks like a slip, but the description, the comment and the tests all say the 14th day counts."
+}

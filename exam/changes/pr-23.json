@@ -1,0 +1,5 @@
+{
+  "project": "splitter",
+  "title": "Allow expenses without a note",
+  "description": "Imported expenses can come without a note, and that crashed the list. `== null` is on purpose, because it covers undefined too."
+}

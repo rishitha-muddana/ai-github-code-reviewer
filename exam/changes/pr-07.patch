@@ -1,0 +1,38 @@
+diff --git a/src/receipt.js b/src/receipt.js
+index f06088c..491cc22 100644
+--- a/src/receipt.js
++++ b/src/receipt.js
+@@ -2,10 +2,12 @@ export function money(cents) {
+   return `$${(cents / 100).toFixed(2)}`;
+ }
+ 
++const bySeat = (a, b) => a[0].localeCompare(b[0]) || Number(a.slice(1)) - Number(b.slice(1));
++
+ export function receipt(order) {
+   return [
+     order.show.title,
+-    `Seats ${order.seats.join(', ')}`,
++    `Seats ${order.seats.sort(bySeat).join(', ')}`,
+     `Paid ${money(order.total)}`,
+   ].join('\n');
+ }
+diff --git a/test/cinema.test.js b/test/cinema.test.js
+index 05a4f6a..60d8358 100644
+--- a/test/cinema.test.js
++++ b/test/cinema.test.js
+@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
+ import { hold, isHeld, heldBy } from '../src/holds.js';
+ import { ticketPrice, orderTotal } from '../src/prices.js';
+ import { placeOrder } from '../src/orders.js';
++import { receipt } from '../src/receipt.js';
+ 
+ const evening = { id: 'S1', title: 'Paper Moon', starts: '19:30' };
+ const afternoon = { id: 'S2', title: 'Paper Moon', starts: '14:00' };
+@@ -36,3 +37,7 @@ test('placing an order returns a receipt', () => {
+   assert.match(receipt, /Seats C4/);
+   assert.match(receipt, /\$15\.50/);
+ });
++
++test('the receipt lists seats in order', () => {
++  assert.match(receipt({ show: evening, seats: ['C10', 'C4', 'B2'], total: 0 }), /Seats B2, C4, C10/);
++});

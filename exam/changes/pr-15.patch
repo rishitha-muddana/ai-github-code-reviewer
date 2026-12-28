@@ -1,0 +1,39 @@
+diff --git a/src/quote.js b/src/quote.js
+index 670d108..074a0f8 100644
+--- a/src/quote.js
++++ b/src/quote.js
+@@ -1,3 +1,4 @@
++import { readForm } from './form.js';
+ import { chargeableGrams } from './weight.js';
+ 
+ export const BASE = 500;
+@@ -7,3 +8,8 @@ export function quote(box) {
+   const kilos = Math.ceil(chargeableGrams(box) / 1000);
+   return BASE + kilos * PER_KG;
+ }
++
++export function quoteFromForm(values) {
++  const { weight, length, width, height } = readForm(values);
++  return quote({ grams: weight, length, width, height });
++}
+diff --git a/test/parcels.test.js b/test/parcels.test.js
+index 01a70fa..b92dab0 100644
+--- a/test/parcels.test.js
++++ b/test/parcels.test.js
+@@ -1,7 +1,7 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { chargeableGrams } from '../src/weight.js';
+-import { quote } from '../src/quote.js';
++import { quote, quoteFromForm } from '../src/quote.js';
+ import { readForm } from '../src/form.js';
+ import { label } from '../src/labels.js';
+ import { labelPage } from '../src/print.js';
+@@ -32,3 +32,7 @@ test('shows the newest status', () => {
+   assert.equal(status(parcel), 'delivered');
+   assert.match(summary(parcel), /P-1: delivered/);
+ });
++
++test('quotes from the form', () => {
++  assert.equal(quoteFromForm({ weight: '1', length: '10', width: '10', height: '10' }), 620);
++});

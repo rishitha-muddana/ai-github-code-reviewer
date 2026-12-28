@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/quote.js",
+  "what": "The form asks for kilograms, but the weight is passed on as grams. A 20 kg parcel gets the price of a 1 kg one.",
+  "fix": [
+    {
+      "file": "src/quote.js",
+      "find": "grams: weight,",
+      "replace": "grams: Math.round(weight * 1000),"
+    }
+  ]
+}

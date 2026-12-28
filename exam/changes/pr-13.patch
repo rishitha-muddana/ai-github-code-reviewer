@@ -1,0 +1,26 @@
+diff --git a/src/prices.js b/src/prices.js
+index ade31ff..9f52d7b 100644
+--- a/src/prices.js
++++ b/src/prices.js
+@@ -11,5 +11,5 @@ export function ticketPrice(show, type) {
+ }
+ 
+ export function orderTotal(show, types) {
+-  return types.reduce((sum, type) => sum + ticketPrice(show, type) + BOOKING_FEE, 0);
++  return types.reduce((sum, type) => sum + ticketPrice(show, type), BOOKING_FEE);
+ }
+diff --git a/test/cinema.test.js b/test/cinema.test.js
+index 05a4f6a..13eccd6 100644
+--- a/test/cinema.test.js
++++ b/test/cinema.test.js
+@@ -25,8 +25,8 @@ test('matinees cost less', () => {
+   assert.equal(ticketPrice(afternoon, 'adult'), 1100);
+ });
+ 
+-test('the total adds a booking fee to every ticket', () => {
+-  assert.equal(orderTotal(evening, ['adult', 'child']), 2600);
++test('the total adds one booking fee', () => {
++  assert.equal(orderTotal(evening, ['adult', 'child']), 2450);
+ });
+ 
+ test('placing an order returns a receipt', () => {

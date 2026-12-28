@@ -1,0 +1,5 @@
+{
+  "project": "library",
+  "title": "Let people pause their place in the queue",
+  "description": "Someone who is away can pause. They keep their place, and the book goes to the next person who is not paused."
+}

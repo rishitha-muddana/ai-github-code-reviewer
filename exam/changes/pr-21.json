@@ -1,0 +1,5 @@
+{
+  "project": "parcels",
+  "title": "Stop escaping labels twice",
+  "description": "A label for \"Ben & Co\" was printed as \"Ben &amp;amp; Co\"."
+}

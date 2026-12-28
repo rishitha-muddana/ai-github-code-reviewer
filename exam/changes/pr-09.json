@@ -1,0 +1,5 @@
+{
+  "project": "parcels",
+  "title": "Ship to 31 countries",
+  "description": "Adds the countries we ship to. Domestic parcels and parcels inside the EU don't need a customs form. Everything else does."
+}

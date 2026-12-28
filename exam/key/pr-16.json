@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "the change",
+  "file": "src/messages.js",
+  "what": "forEach doesn't wait for the messages, so tellClass returns 0 before any of them are counted, and a message that fails is never noticed.",
+  "fix": [
+    {
+      "file": "src/messages.js",
+      "find": "  let sent = 0;\n  gymClass.people.forEach(async (member) => {\n    await send(mailer, member, text);\n    sent += 1;\n  });\n  return sent;",
+      "replace": "  await Promise.all(gymClass.people.map((member) => send(mailer, member, text)));\n  return gymClass.people.length;"
+    }
+  ]
+}

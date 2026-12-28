@@ -1,0 +1,5 @@
+{
+  "project": "notes",
+  "title": "Let people choose how many notes a page shows",
+  "description": "`page` takes a size now. It stays at 20 if nothing is passed."
+}

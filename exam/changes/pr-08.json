@@ -1,0 +1,5 @@
+{
+  "project": "library",
+  "title": "Make daysBetween count forwards",
+  "description": "`daysBetween(a, b)` counted backwards, which kept confusing people. It now counts the days from `a` to `b`, and the code that uses it is updated."
+}

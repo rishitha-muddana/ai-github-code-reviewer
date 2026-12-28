@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "the change",
+  "file": "src/queue.js",
+  "what": "shift() always removes the first person. When they are paused, they lose their place and the person who got the book stays in the queue.",
+  "fix": [
+    {
+      "file": "src/queue.js",
+      "find": "  book.queue.shift();\n  return next",
+      "replace": "  if (next) book.queue.splice(book.queue.indexOf(next), 1);\n  return next"
+    }
+  ]
+}

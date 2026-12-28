@@ -1,0 +1,4 @@
+{
+  "bug": false,
+  "why": "Deleting a note and adding it straight back looks pointless, but it moves the note to the end of the Map, which is what keeps it in the cache."
+}

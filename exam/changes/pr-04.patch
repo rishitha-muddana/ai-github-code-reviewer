@@ -1,0 +1,36 @@
+diff --git a/src/billing.js b/src/billing.js
+index 884c90d..ad0cc71 100644
+--- a/src/billing.js
++++ b/src/billing.js
+@@ -3,3 +3,9 @@ export const PLANS = { basic: 3000, plus: 4500 };
+ export function monthlyPrice(member) {
+   return PLANS[member.plan];
+ }
++
++export function firstMonthPrice(member, joined) {
++  const [year, month, day] = joined.split('-').map(Number);
++  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
++  return Math.round(monthlyPrice(member) * (days - day) / days);
++}
+diff --git a/test/gym.test.js b/test/gym.test.js
+index a7fcbee..fbe3648 100644
+--- a/test/gym.test.js
++++ b/test/gym.test.js
+@@ -4,7 +4,7 @@ import { visitsLeft } from '../src/passes.js';
+ import { canBookOn } from '../src/rules.js';
+ import { book } from '../src/booking.js';
+ import { cancel } from '../src/cancel.js';
+-import { monthlyPrice } from '../src/billing.js';
++import { monthlyPrice, firstMonthPrice } from '../src/billing.js';
+ import { tellClass } from '../src/messages.js';
+ 
+ const person = (name, visits = 10) => ({ name, email: `${name}@example.com`, plan: 'basic', pass: { visits, used: 0 } });
+@@ -47,3 +47,8 @@ test('messages everyone in a class', async () => {
+   await tellClass({ send: async (message) => sent.push(message.to) }, gymClass, 'Moved to room 2');
+   assert.deepEqual(sent, ['ana@example.com', 'ben@example.com']);
+ });
++
++test('joining halfway through the month costs less', () => {
++  const price = firstMonthPrice(person('ana'), '2026-06-16');
++  assert.ok(price > 1000 && price < 2000);
++});

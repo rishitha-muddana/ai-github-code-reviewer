@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "the change",
+  "file": "src/receipt.js",
+  "what": "sort() changes the order's own list of seats. The gate code is made from the first seat right after the receipt, so it changes to a different seat than the one the customer picked first.",
+  "fix": [
+    {
+      "file": "src/receipt.js",
+      "find": "order.seats.sort(bySeat)",
+      "replace": "order.seats.toSorted(bySeat)"
+    }
+  ]
+}

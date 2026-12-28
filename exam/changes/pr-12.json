@@ -1,0 +1,5 @@
+{
+  "project": "notes",
+  "title": "Restore notes from the trash",
+  "description": "Adds a `restore` button to the trash."
+}

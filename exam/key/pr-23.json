@@ -1,0 +1,4 @@
+{
+  "bug": false,
+  "why": "== is often a mistake, but here it covers both null and undefined, and the description says that is the point."
+}

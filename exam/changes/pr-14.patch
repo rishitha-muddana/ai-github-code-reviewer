@@ -1,0 +1,43 @@
+diff --git a/src/queue.js b/src/queue.js
+index f22ce30..77b7bb0 100644
+--- a/src/queue.js
++++ b/src/queue.js
+@@ -4,5 +4,12 @@ export function join(book, reader) {
+ 
+ // Takes the next reader out of the queue and returns them
+ export function nextReader(book) {
+-  return book.queue.shift()?.reader ?? null;
++  const next = book.queue.find((waiting) => !waiting.paused);
++  book.queue.shift();
++  return next?.reader ?? null;
++}
++
++export function pause(book, reader) {
++  const waiting = book.queue.find((each) => each.reader === reader);
++  if (waiting) waiting.paused = true;
+ }
+diff --git a/test/library.test.js b/test/library.test.js
+index 50415a9..142bfb7 100644
+--- a/test/library.test.js
++++ b/test/library.test.js
+@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
+ import { addDays, daysBetween } from '../src/days.js';
+ import { lend, renew } from '../src/loans.js';
+ import { fine } from '../src/fines.js';
+-import { join, nextReader } from '../src/queue.js';
++import { join, nextReader, pause } from '../src/queue.js';
+ import { dueSoon, reminderText } from '../src/reminders.js';
+ 
+ test('adds days across a month', () => {
+@@ -36,3 +36,11 @@ test('sends reminders for books due today', () => {
+   assert.deepEqual(soon.map((loan) => loan.reader), ['ana']);
+   assert.match(reminderText(soon[0]), /due on/);
+ });
++
++test('skips people who are paused', () => {
++  const book = { queue: [] };
++  join(book, 'ana');
++  join(book, 'ben');
++  pause(book, 'ana');
++  assert.equal(nextReader(book), 'ben');
++});

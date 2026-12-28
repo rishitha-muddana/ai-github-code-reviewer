@@ -1,0 +1,18 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/cancel.js",
+  "what": "Getting a place should use one visit, as it does in book(). Someone who moves up from the waiting list gets the class for free.",
+  "fix": [
+    {
+      "file": "src/cancel.js",
+      "find": "import { giveBackVisit } from './passes.js';",
+      "replace": "import { giveBackVisit, useVisit } from './passes.js';"
+    },
+    {
+      "file": "src/cancel.js",
+      "find": "  if (next) gymClass.people.push(next);",
+      "replace": "  if (next) {\n    useVisit(next);\n    gymClass.people.push(next);\n  }"
+    }
+  ]
+}

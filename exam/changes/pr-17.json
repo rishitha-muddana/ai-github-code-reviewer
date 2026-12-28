@@ -1,0 +1,5 @@
+{
+  "project": "splitter",
+  "title": "Import expenses from a bank file",
+  "description": "Reads the files that banks let people download, like the one in `samples/`."
+}

@@ -1,0 +1,8 @@
+{
+  "name": "parcels",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

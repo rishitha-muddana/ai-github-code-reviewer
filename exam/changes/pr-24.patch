@@ -1,0 +1,25 @@
+diff --git a/src/search.js b/src/search.js
+index a4037ee..f61d4ef 100644
+--- a/src/search.js
++++ b/src/search.js
+@@ -4,5 +4,5 @@ export function search(notes, words) {
+   const wanted = words.toLowerCase();
+   return listNotes(notes)
+     .filter((note) => `${note.title} ${note.text}`.toLowerCase().includes(wanted))
+-    .map((note) => ({ title: note.title }));
++    .map((note) => ({ title: note.title, preview: note.text.slice(0, 60) }));
+ }
+diff --git a/test/notes.test.js b/test/notes.test.js
+index 3d3f700..4f16971 100644
+--- a/test/notes.test.js
++++ b/test/notes.test.js
+@@ -41,3 +41,9 @@ test('the cache forgets old notes', () => {
+   assert.equal(cache.get('a'), undefined);
+   assert.equal(cache.get('c'), 3);
+ });
++
++test('search shows how a note starts', () => {
++  const notes = [];
++  addNote(notes, { title: 'Shopping', text: 'milk and eggs' });
++  assert.equal(search(notes, 'shop')[0].preview, 'milk and eggs');
++});

@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "deep in a big change",
+  "file": "src/customs.js",
+  "what": "A parcel inside one country outside the EU, such as US to US, is told it needs a customs form.",
+  "fix": [
+    {
+      "file": "src/customs.js",
+      "find": "return !(countries[from].eu",
+      "replace": "return from !== to && !(countries[from].eu"
+    }
+  ]
+}

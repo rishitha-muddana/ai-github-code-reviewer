@@ -1,0 +1,5 @@
+{
+  "project": "library",
+  "title": "Write due dates the way people say them",
+  "description": "Reminders now say \"Thursday, March 5\" instead of \"2026-03-05\"."
+}

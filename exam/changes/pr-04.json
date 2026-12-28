@@ -1,0 +1,5 @@
+{
+  "project": "gym",
+  "title": "Charge only part of the first month",
+  "description": "Someone who joins on the 1st pays the full price. After that, people pay for the days that are left in the month, counting the day they join."
+}

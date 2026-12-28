@@ -1,0 +1,5 @@
+{
+  "project": "splitter",
+  "title": "Download balances as a spreadsheet",
+  "description": "Adds `balancesCsv`, which takes what `balances` returns and makes a file with one row per person."
+}

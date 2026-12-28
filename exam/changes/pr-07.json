@@ -1,0 +1,5 @@
+{
+  "project": "cinema",
+  "title": "List seats in order on the receipt",
+  "description": "Receipts now read \"B2, C4, C10\" whatever order the seats were picked in."
+}

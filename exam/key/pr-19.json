@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "deep in a big change",
+  "file": "src/prices.js",
+  "what": "<= makes a 17:00 show a matinee. The README says a 17:00 show is full price, so every ticket for one is sold for $3 too little.",
+  "fix": [
+    {
+      "file": "src/prices.js",
+      "find": "show.starts <= '17:00'",
+      "replace": "show.starts < '17:00'"
+    }
+  ]
+}

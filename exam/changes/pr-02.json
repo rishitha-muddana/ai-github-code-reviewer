@@ -1,0 +1,5 @@
+{
+  "project": "library",
+  "title": "Remove a check we never need",
+  "description": "`lend` always sets a due date, so a loan without one can't exist."
+}

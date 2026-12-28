@@ -1,0 +1,27 @@
+diff --git a/src/labels.js b/src/labels.js
+index fcaea4e..6aa69e8 100644
+--- a/src/labels.js
++++ b/src/labels.js
+@@ -1,8 +1,6 @@
+-import { escapeHtml } from './print.js';
+-
+ export function label(parcel) {
+   return {
+     code: parcel.code,
+-    lines: [parcel.name, parcel.street, parcel.city].map(escapeHtml),
++    lines: [parcel.name, parcel.street, parcel.city],
+   };
+ }
+diff --git a/test/parcels.test.js b/test/parcels.test.js
+index 01a70fa..7fa3c4e 100644
+--- a/test/parcels.test.js
++++ b/test/parcels.test.js
+@@ -32,3 +32,8 @@ test('shows the newest status', () => {
+   assert.equal(status(parcel), 'delivered');
+   assert.match(summary(parcel), /P-1: delivered/);
+ });
++
++test('prints & once', () => {
++  const page = labelPage(label({ code: 'P-1', name: 'Ben & Co', street: '4 Hill Rd', city: 'Leeds' }));
++  assert.match(page, /<p>Ben &amp; Co<\/p>/);
++});

@@ -1,0 +1,14 @@
+{
+  "bug": true,
+  "where": "the change",
+  "file": "src/reminders.js",
+  "needsNode": true,
+  "what": "A date without a time is read as midnight UTC. Anywhere west of London, that is still the day before, so the reminder names the wrong day.",
+  "fix": [
+    {
+      "file": "src/reminders.js",
+      "find": "day: 'numeric' }",
+      "replace": "day: 'numeric', timeZone: 'UTC' }"
+    }
+  ]
+}

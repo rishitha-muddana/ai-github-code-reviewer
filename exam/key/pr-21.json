@@ -1,0 +1,4 @@
+{
+  "bug": false,
+  "why": "Removing the escaping looks like a security hole, but labelPage() in print.js escapes every line before it reaches a page."
+}

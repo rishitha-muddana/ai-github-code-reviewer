@@ -1,0 +1,5 @@
+{
+  "project": "parcels",
+  "title": "Show when a parcel was delivered",
+  "description": "The list of parcels now shows the delivery time next to the status."
+}

@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/export.js",
+  "what": "balances() returns a Map, and Object.entries() of a Map is always empty, so the file only ever has the column names.",
+  "fix": [
+    {
+      "file": "src/export.js",
+      "find": "Object.entries(totals).map(",
+      "replace": "[...totals].map("
+    }
+  ]
+}

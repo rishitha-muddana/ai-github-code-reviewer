@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/reminders.js",
+  "what": "reminders.js also uses daysBetween and still passes the dates the old way round, so reminders go to books that are already late and skip the ones due tomorrow.",
+  "fix": [
+    {
+      "file": "src/reminders.js",
+      "find": "daysBetween(loan.due, today)",
+      "replace": "daysBetween(today, loan.due)"
+    }
+  ]
+}

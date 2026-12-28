@@ -1,0 +1,27 @@
+diff --git a/src/rules.js b/src/rules.js
+index 56bf5ad..3bf7c54 100644
+--- a/src/rules.js
++++ b/src/rules.js
+@@ -1,7 +1,7 @@
+ const DAY = 86_400_000;
+ 
+-// Classes can be booked up to 6 days ahead
++// Classes can be booked up to 14 days ahead, and the 14th day counts
+ export function canBookOn(classDate, today) {
+   const ahead = (Date.parse(classDate) - Date.parse(today)) / DAY;
+-  return ahead >= 0 && ahead < 7;
++  return ahead >= 0 && ahead <= 14;
+ }
+diff --git a/test/gym.test.js b/test/gym.test.js
+index a7fcbee..b77117f 100644
+--- a/test/gym.test.js
++++ b/test/gym.test.js
+@@ -47,3 +47,8 @@ test('messages everyone in a class', async () => {
+   await tellClass({ send: async (message) => sent.push(message.to) }, gymClass, 'Moved to room 2');
+   assert.deepEqual(sent, ['ana@example.com', 'ben@example.com']);
+ });
++
++test('the 14th day counts and the 15th does not', () => {
++  assert.equal(canBookOn('2026-03-15', '2026-03-01'), true);
++  assert.equal(canBookOn('2026-03-16', '2026-03-01'), false);
++});

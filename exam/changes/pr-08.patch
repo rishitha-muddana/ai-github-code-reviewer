@@ -1,0 +1,38 @@
+diff --git a/src/days.js b/src/days.js
+index f5fe744..4b75f92 100644
+--- a/src/days.js
++++ b/src/days.js
+@@ -4,7 +4,7 @@ export function addDays(date, count) {
+   return new Date(Date.parse(date) + count * DAY).toISOString().slice(0, 10);
+ }
+ 
+-// How many days `a` is after `b`
++// How many days it takes to get from `a` to `b`
+ export function daysBetween(a, b) {
+-  return Math.round((Date.parse(a) - Date.parse(b)) / DAY);
++  return Math.round((Date.parse(b) - Date.parse(a)) / DAY);
+ }
+diff --git a/src/fines.js b/src/fines.js
+index 1fdc4ef..5abbff2 100644
+--- a/src/fines.js
++++ b/src/fines.js
+@@ -4,6 +4,6 @@ export const FINE_PER_DAY = 25;
+ export const MOST = 1000;
+ 
+ export function fine(loan, today) {
+-  const late = daysBetween(today, loan.due);
++  const late = daysBetween(loan.due, today);
+   return late > 0 ? Math.min(late * FINE_PER_DAY, MOST) : 0;
+ }
+diff --git a/test/library.test.js b/test/library.test.js
+index 50415a9..3025cf2 100644
+--- a/test/library.test.js
++++ b/test/library.test.js
+@@ -36,3 +36,7 @@ test('sends reminders for books due today', () => {
+   assert.deepEqual(soon.map((loan) => loan.reader), ['ana']);
+   assert.match(reminderText(soon[0]), /due on/);
+ });
++
++test('counts days forwards', () => {
++  assert.equal(daysBetween('2026-03-01', '2026-03-04'), 3);
++});

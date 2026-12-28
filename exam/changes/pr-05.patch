@@ -1,0 +1,33 @@
+diff --git a/src/export.js b/src/export.js
+new file mode 100644
+index 0000000..64dc931
+--- /dev/null
++++ b/src/export.js
+@@ -0,0 +1,7 @@
++import { money } from './money.js';
++
++// One row per person
++export function balancesCsv(totals) {
++  const rows = Object.entries(totals).map(([name, cents]) => `${name},${money(cents)}`);
++  return ['Name,Balance', ...rows].join('\n');
++}
+diff --git a/test/splitter.test.js b/test/splitter.test.js
+index 8ddbaeb..8e28f72 100644
+--- a/test/splitter.test.js
++++ b/test/splitter.test.js
+@@ -4,6 +4,7 @@ import { splitEvenly } from '../src/money.js';
+ import { balances } from '../src/balances.js';
+ import { settle } from '../src/settle.js';
+ import { describe } from '../src/describe.js';
++import { balancesCsv } from '../src/export.js';
+ 
+ const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+ 
+@@ -29,3 +30,7 @@ test('settling brings everyone back to zero', () => {
+ test('describes an expense', () => {
+   assert.equal(describe({ paidBy: 'ana', cents: 1250, note: 'lunch' }), 'ana paid 12.50 for lunch');
+ });
++
++test('the spreadsheet starts with the column names', () => {
++  assert.match(balancesCsv(balances([])), /^Name,Balance/);
++});

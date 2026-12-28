@@ -1,0 +1,12 @@
+diff --git a/src/reminders.js b/src/reminders.js
+index e19c869..9d9b8f7 100644
+--- a/src/reminders.js
++++ b/src/reminders.js
+@@ -4,7 +4,6 @@ import { daysBetween } from './days.js';
+ export function dueSoon(library, today) {
+   const soon = [];
+   for (const loan of library.loans) {
+-    if (!loan.due) continue;
+     const left = daysBetween(loan.due, today);
+     if (left >= 0 && left <= 2) soon.push(loan);
+   }

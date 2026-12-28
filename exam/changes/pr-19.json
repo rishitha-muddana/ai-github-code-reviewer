@@ -1,0 +1,5 @@
+{
+  "project": "cinema",
+  "title": "Add the spring shows",
+  "description": "Adds the spring listings. The matinee check also compares the whole start time now, not just the hour."
+}

@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "another file",
+  "file": "src/search.js",
+  "what": "Locked notes should need a password before anyone sees their text. The preview shows it to everyone who searches.",
+  "fix": [
+    {
+      "file": "src/search.js",
+      "find": "preview: note.text.slice(0, 60)",
+      "replace": "preview: note.locked ? '' : note.text.slice(0, 60)"
+    }
+  ]
+}

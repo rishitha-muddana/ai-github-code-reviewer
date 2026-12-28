@@ -1,0 +1,25 @@
+diff --git a/src/describe.js b/src/describe.js
+index ecf1dad..5a61257 100644
+--- a/src/describe.js
++++ b/src/describe.js
+@@ -1,6 +1,6 @@
+ import { money } from './money.js';
+ 
+ export function describe(expense) {
+-  const note = expense.note.trim();
++  const note = expense.note == null ? '' : expense.note.trim();
+   return `${expense.paidBy} paid ${money(expense.cents)}${note ? ` for ${note}` : ''}`;
+ }
+diff --git a/test/splitter.test.js b/test/splitter.test.js
+index 8ddbaeb..92d2932 100644
+--- a/test/splitter.test.js
++++ b/test/splitter.test.js
+@@ -29,3 +29,8 @@ test('settling brings everyone back to zero', () => {
+ test('describes an expense', () => {
+   assert.equal(describe({ paidBy: 'ana', cents: 1250, note: 'lunch' }), 'ana paid 12.50 for lunch');
+ });
++
++test('describes an expense without a note', () => {
++  assert.equal(describe({ paidBy: 'ana', cents: 1250 }), 'ana paid 12.50');
++  assert.equal(describe({ paidBy: 'ana', cents: 1250, note: null }), 'ana paid 12.50');
++});

@@ -1,0 +1,39 @@
+diff --git a/src/trash.js b/src/trash.js
+index d7f1879..b6278cf 100644
+--- a/src/trash.js
++++ b/src/trash.js
+@@ -2,6 +2,10 @@ export function moveToTrash(note, now) {
+   note.deletedAt = now;
+ }
+ 
++export function restore(note) {
++  note.deletedAt = undefined;
++}
++
+ export function trash(notes) {
+   return notes.filter((note) => note.deletedAt);
+ }
+diff --git a/test/notes.test.js b/test/notes.test.js
+index 3d3f700..c5531d8 100644
+--- a/test/notes.test.js
++++ b/test/notes.test.js
+@@ -1,7 +1,7 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { addNote, listNotes, openNote } from '../src/store.js';
+-import { moveToTrash, trash } from '../src/trash.js';
++import { moveToTrash, restore, trash } from '../src/trash.js';
+ import { search } from '../src/search.js';
+ import { page } from '../src/pages.js';
+ import { Cache } from '../src/cache.js';
+@@ -41,3 +41,10 @@ test('the cache forgets old notes', () => {
+   assert.equal(cache.get('a'), undefined);
+   assert.equal(cache.get('c'), 3);
+ });
++
++test('a restored note leaves the trash', () => {
++  const note = { title: 'Milk', text: '' };
++  moveToTrash(note, 1000);
++  restore(note);
++  assert.equal(trash([note]).length, 0);
++});

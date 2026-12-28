@@ -1,0 +1,13 @@
+{
+  "bug": true,
+  "where": "the change",
+  "file": "src/billing.js",
+  "what": "The day someone joins should count, so it needs days - day + 1. Someone who joins on the 1st is charged for one day too few instead of the full price.",
+  "fix": [
+    {
+      "file": "src/billing.js",
+      "find": "(days - day) / days",
+      "replace": "(days - day + 1) / days"
+    }
+  ]
+}

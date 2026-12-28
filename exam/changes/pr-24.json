@@ -1,0 +1,5 @@
+{
+  "project": "notes",
+  "title": "Show the start of each note in search results",
+  "description": "Each result now has a short preview under its title."
+}
