@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "Amounts of 1,000 or more are imported as a few dollars",
+      "file": "src/import.js",
+      "line": 10,
+      "why": "Banks write large amounts with a comma, like \"1,284.50\" in samples/northbank.csv. parseFloat stops at the comma and returns 1, so the hotel is imported as 100 cents instead of 128450. Everyone's share of that expense is then wrong.",
+      "test": {
+        "file": "test/import-large-amounts.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { readBankFile } from '../src/import.js';\n\ntest('reads amounts with a comma for thousands', () => {\n  const [hotel] = readBankFile('Date,Description,Amount\\n2026-05-02,\"Hotel Sol, 3 nights\",\"1,284.50\"\\n');\n  assert.deepEqual(hotel, { date: '2026-05-02', note: 'Hotel Sol, 3 nights', cents: 128450 });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/import.js",
+          "find": "parseFloat(amount)",
+          "replace": "parseFloat(amount.replaceAll(',', ''))"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 10
+}

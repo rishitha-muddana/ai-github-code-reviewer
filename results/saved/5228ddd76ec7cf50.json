@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "Restored notes disappear from both the trash and the list",
+      "file": "src/trash.js",
+      "line": 6,
+      "why": "`restore` sets `deletedAt` to undefined but leaves the key on the note. `listNotes` in `src/store.js` checks `'deletedAt' in note`, so it still counts the note as deleted. After a restore the note is gone from the trash, the list and search, so nobody can find it.",
+      "test": {
+        "file": "test/restore.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addNote, listNotes } from '../src/store.js';\nimport { moveToTrash, restore } from '../src/trash.js';\nimport { search } from '../src/search.js';\n\ntest('a restored note is back in the list and in search', () => {\n  const notes = [];\n  addNote(notes, { title: 'Milk', text: '' });\n  moveToTrash(notes[0], 1000);\n  restore(notes[0]);\n  assert.deepEqual(listNotes(notes).map((note) => note.title), ['Milk']);\n  assert.deepEqual(search(notes, 'milk').map((found) => found.title), ['Milk']);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/trash.js",
+          "find": "note.deletedAt = undefined;",
+          "replace": "delete note.deletedAt;"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "saved": "answer saved from the exam"
+}

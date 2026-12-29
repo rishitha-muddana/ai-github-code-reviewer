@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "The spreadsheet never has any people in it",
+      "file": "src/export.js",
+      "line": 5,
+      "why": "`balances` returns a Map, but `balancesCsv` reads it with `Object.entries`, which gives an empty list for a Map. Every download has only the `Name,Balance` line, however many people are on the trip.",
+      "test": {
+        "file": "test/export.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { balances } from '../src/balances.js';\nimport { balancesCsv } from '../src/export.js';\n\ntest('the spreadsheet has one row per person', () => {\n  const totals = balances([{ paidBy: 'ana', cents: 3000, people: ['ana', 'ben', 'cy'] }]);\n  assert.deepEqual(balancesCsv(totals).trim().split('\\n'), [\n    'Name,Balance',\n    'ana,20.00',\n    'ben,-10.00',\n    'cy,-10.00',\n  ]);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/export.js",
+          "find": "Object.entries(totals)",
+          "replace": "[...totals]"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "saved": "answer saved from the exam"
+}
