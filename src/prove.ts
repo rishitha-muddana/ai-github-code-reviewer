@@ -67,6 +67,7 @@ async function twice(root: string, file: string, commands: Commands): Promise<{ 
 
 // Does this test pass on the code as it is now? Used to see if an old bug is gone.
 export async function passes(root: string, finding: Finding, commands: Commands): Promise<Run> {
+  if (!finding.test) return { ok: false, output: '' };
   const now = copy(root);
   try {
     // The author may have added this very test since, so its name can be taken
@@ -91,6 +92,7 @@ export async function passes(root: string, finding: Finding, commands: Commands)
   can't get past 3, as long as the author wrote a test for it.
 */
 export async function prove(root: string, finding: Finding, commands: Commands, older: Finding[] = []): Promise<Proof> {
+  if (!finding.test) return { reason: 'no-test', output: '' };
   const now = copy(root);
   const fixed = copy(root);
   const result = (reason: Reason, output = ''): Proof => ({ reason, output: output.trim().slice(-4000) });
@@ -101,7 +103,7 @@ export async function prove(root: string, finding: Finding, commands: Commands, 
     if (before.ok === null) return result('random', before.output);
     if (before.ok) return result('no-failure', before.output);
 
-    if (!applyFix(fixed, finding.fix)) return result('bad-fix', before.output);
+    if (!finding.fix.length || !applyFix(fixed, finding.fix)) return result('bad-fix', before.output);
     const own = await run(commands.testAll, fixed, commands.seconds * 4);
     write(fixed, file, code);
     const after = await twice(fixed, file, commands);

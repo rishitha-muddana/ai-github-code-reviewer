@@ -50,7 +50,7 @@ function section(finding: Remembered, shown: Shown, number: number): string {
     `#### ${number}. ${plain(finding.title)}`,
     `${place(finding, shown)}. ${plain(finding.why)}`,
     more('The test that fails', [
-      fence(finding.test.code, language(finding.test.file)),
+      finding.test ? fence(finding.test.code, language(finding.test.file)) : '',
       finding.output ? `What it printed:\n\n${fence(finding.output, 'text')}` : '',
     ].filter(Boolean).join('\n\n')),
     more('A fix that makes it pass', fixText(finding)),
@@ -75,7 +75,7 @@ export function writeComment(shown: Shown): string {
     headline(open.length, unproven.length, fixed.length, Boolean(shown.answer)),
     ...open.map((one, i) => section(one, shown, i + 1)),
     fixed.length ? `#### Fixed\n\n${fixed.map((one) => `- ~~${plain(one.title)}~~ The test passes since ${one.fixedIn!.slice(0, 7)}.`).join('\n')}` : '',
-    unproven.length ? `#### Not proven\n\nThe AI suspects these, but its test didn't hold up. They may be wrong.\n\n${unproven
+    unproven.length ? `#### Not proven\n\nThe AI suspects these, but nothing has proven them. They may be wrong.\n\n${unproven
       .map((one) => `- ${plain(one.title)} (${place(one, shown)}). ${plain(one.why)}\n  *${REASONS[one.reason]}*`).join('\n')}` : '',
     notRead.length ? `**Not reviewed:** ${notRead.slice(0, 20).map((file) => `\`${file.replaceAll('`', '')}\``).join(', ')}${notRead.length > 20 ? ` and ${notRead.length - 20} more` : ''}. The AI didn't open ${notRead.length === 1 ? 'it' : 'them'}.` : '',
     shown.note ?? '',

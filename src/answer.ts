@@ -14,8 +14,8 @@ export function readAnswer(json: string): Finding[] {
 export function isFinding(value: unknown): value is Finding {
   const one = value as Finding;
   return Boolean(one) && isText(one.title, 300) && isText(one.file, 500) && Number.isInteger(one.line) && isText(one.why, 3000)
-    && Boolean(one.test) && isText(one.test.file, 500) && isText(one.test.code, 20_000)
-    && Array.isArray(one.fix) && one.fix.length > 0 && one.fix.length <= 20
+    && (one.test === null || (Boolean(one.test) && isText(one.test.file, 500) && isText(one.test.code, 20_000)))
+    && Array.isArray(one.fix) && one.fix.length <= 20
     && one.fix.every((edit) => Boolean(edit) && isText(edit.file, 500) && isText(edit.find, 20_000)
       && typeof edit.replace === 'string' && edit.replace.length <= 20_000);
 }

@@ -34,6 +34,12 @@ test('keeps unproven ones apart and says why', () => {
   assert.match(text, /#### Not proven[\s\S]*breaks the project's own tests/);
 });
 
+test('shows a suspicion that has no test, marked as not proven', () => {
+  const text = writeComment(shown({ findings: [known('Leaks memory', { test: null, fix: [], reason: 'no-test' })] }));
+  assert.match(text, /No proven bugs[\s\S]*Not proven[\s\S]*Leaks memory[\s\S]*a short test can't show this/);
+  assert.equal(recall(text)[0].test, null);
+});
+
 test('names the files the AI never opened', () => {
   assert.match(writeComment(shown({ answer: answer([], ['data/big.json']) })), /Not reviewed:\*\* `data\/big\.json`/);
 });

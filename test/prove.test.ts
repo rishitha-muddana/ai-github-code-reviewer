@@ -27,6 +27,11 @@ test('a test that passes proves nothing', async () => {
   assert.equal(proof.reason, 'no-failure');
 });
 
+test('a bug without a test is reported as not checked', async () => {
+  const proof = await prove(place(), { ...finding('', []), test: null }, commands);
+  assert.equal(proof.reason, 'no-test');
+});
+
 test('a test with a mistake in it proves nothing', async () => {
   const root = build('pr-06', place());
   const proof = await prove(root, finding(js("import { nothing } from '../src/nowhere.js';"), key('pr-06').fix!), commands);

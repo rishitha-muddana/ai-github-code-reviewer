@@ -6,7 +6,8 @@ export type Finding = {
   file: string;
   line: number;
   why: string;
-  test: { file: string; code: string };
+  // Empty when the bug can't be shown in a short test, like a memory leak
+  test: { file: string; code: string } | null;
   fix: Edit[];
 };
 
@@ -21,6 +22,7 @@ export type Answer = {
 
 export const REASONS = {
   'proven': 'The test fails on this pull request and passes with the fix.',
+  'no-test': "The AI says a short test can't show this, so nothing has checked it.",
   'no-failure': "The test passes on this pull request, so it doesn't show a bug.",
   'still-fails': 'The test still fails with the suggested fix, so the test or the fix is wrong.',
   'breaks-tests': "The suggested fix breaks the project's own tests.",
