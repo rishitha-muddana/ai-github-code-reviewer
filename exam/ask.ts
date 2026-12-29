@@ -3,7 +3,7 @@
 
     node exam/ask.ts <folder>            writes the questions for both versions
     node look.ts <job> list|read|search  what the AI can use while it answers (the same tools as the real thing)
-    node exam/ask.ts --collect <folder>  checks the answers and saves them in results/
+    node exam/ask.ts --collect <folder> <run>  checks the answers and saves them in results/
 
   The folder has no answer key in it and the pull requests don't have their exam numbers.
 */
@@ -28,8 +28,10 @@ const jobs = ids.map((id, i) => ({ id, batch: Math.floor(i / BATCH) + 1, job: `j
 if (collect) {
   for (const { id, batch, job } of jobs) {
     const january = join(room, `a${batch}`, `${job}.answer.md`);
-    mkdirSync(join(results, `january-${run}`), { recursive: true });
-    writeFileSync(join(results, `january-${run}`, `${id}.md`), readFileSync(january, 'utf8').trim() + '\n');
+    if (existsSync(january)) {
+      mkdirSync(join(results, `january-${run}`), { recursive: true });
+      writeFileSync(join(results, `january-${run}`, `${id}.md`), readFileSync(january, 'utf8').trim() + '\n');
+    }
 
     const place = join(room, `b${batch}`, job);
     const findings = readAnswer(readFileSync(join(place, 'answer.json'), 'utf8'));
