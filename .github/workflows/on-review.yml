@@ -21,7 +21,7 @@ jobs:
     uses: ./.github/workflows/review.yml
     with:
       pull: ${{ github.event.issue.number || github.event.pull_request.number }}
-      comment: ${{ github.event.comment.id }}
+      comment: ${{ format('{0}', github.event.comment.id) }}
       only: ${{ github.event_name == 'pull_request' && 'older' || '' }}
       folder: demo
     secrets:

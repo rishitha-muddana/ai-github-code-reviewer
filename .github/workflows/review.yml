@@ -10,7 +10,7 @@ on:
       comment: { description: The comment that asked for the review, type: string, default: '' }
       only: { description: Use "older" to re-check known bugs without asking the AI, type: string, default: '' }
       folder: { description: Where the project is, type: string, default: '.' }
-      setup: { description: Runs before the tests, such as npm ci, type: string, default: '' }
+      setup: { description: 'Runs before the tests, such as npm ci', type: string, default: '' }
       test-one: { description: 'Runs one test file. {file} is replaced with its path.', type: string, default: 'node --test {file}' }
       test-all: { description: Runs every test, type: string, default: npm test }
       model: { type: string, default: gpt-6-luna }
