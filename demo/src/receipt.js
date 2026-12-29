@@ -7,7 +7,7 @@ const bySeat = (a, b) => a[0].localeCompare(b[0]) || Number(a.slice(1)) - Number
 export function receipt(order) {
   return [
     order.show.title,
-    `Seats ${order.seats.sort(bySeat).join(', ')}`,
+    `Seats ${[...order.seats].sort(bySeat).join(', ')}`,
     `Paid ${money(order.total)}`,
   ].join('\n');
 }
