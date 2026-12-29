@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, normalize, relative } from 'node:path';
 import { inside } from './paths.ts';
 
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.venv', 'vendor']);
@@ -40,7 +40,7 @@ export class Look {
       const lines = readFileSync(full, 'utf8').split('\n');
       const start = Math.max(1, Math.floor(from) || 1);
       const part = lines.slice(start - 1, start + 399);
-      this.opened.add(file);
+      this.opened.add(normalize(file));
       const more = start + 399 < lines.length ? `\n(${lines.length} lines in all. Ask again with from: ${start + 400})` : '';
       return part.map((line, i) => `${start + i}  ${line}`).join('\n') + more;
     } catch {

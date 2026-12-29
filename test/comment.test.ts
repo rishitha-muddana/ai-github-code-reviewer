@@ -84,3 +84,20 @@ test('fits in a GitHub comment', () => {
   const big = Array.from({ length: 5 }, (_, i) => known(`Bug ${i}`, { output: Array.from({ length: 400 }, () => Math.random()).join('') }));
   assert.ok(writeComment(shown({ findings: big })).length <= 65_000);
 });
+
+test('a long review still remembers every bug', () => {
+  const many = Array.from({ length: 12 }, (_, i) => known(`Bug ${i}`, {
+    output: `line ${i} failed\n`.repeat(250), test: { file: `test/${i}.test.js`, code: `check(${i});\n`.repeat(200) },
+  }));
+  const text = writeComment(shown({ findings: many }));
+  assert.ok(text.length <= 65_000);
+  assert.deepEqual(recall(text).map((one) => one.title), many.map((one) => one.title));
+  assert.deepEqual(recall(text).map((one) => one.test), many.map((one) => one.test));
+});
+
+test('even a huge one stays whole', () => {
+  const random = (n: number) => Array.from({ length: n }, () => Math.random().toString(36).slice(2)).join(' ');
+  const text = writeComment(shown({ findings: Array.from({ length: 12 }, (_, i) => known(`Bug ${i}`, { why: random(200), test: { file: `test/${i}.test.js`, code: random(900) } })) }));
+  assert.ok(text.length <= 65_000);
+  assert.ok(recall(text).length > 0);
+});

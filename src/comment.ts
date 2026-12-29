@@ -45,10 +45,10 @@ function place(finding: Remembered, shown: Shown): string {
   return `[\`${file}\` line ${finding.line}](${link})`;
 }
 
-function section(finding: Remembered, shown: Shown, number: number): string {
-  return [
-    `#### ${number}. ${plain(finding.title)}`,
-    `${place(finding, shown)}. ${plain(finding.why)}`,
+function section(finding: Remembered, shown: Shown, number: number, details: boolean): string {
+  const intro = [`#### ${number}. ${plain(finding.title)}`, `${place(finding, shown)}. ${plain(finding.why)}`];
+  return !details ? intro.join('\n\n') : [
+    ...intro,
     more('The test that fails', [
       finding.test ? fence(finding.test.code, language(finding.test.file)) : '',
       finding.output ? `What it printed:\n\n${fence(finding.output, 'text')}` : '',
@@ -64,16 +64,32 @@ function headline(open: number, unproven: number, fixed: number, looked: boolean
   return unproven ? '**No proven bugs.**' : '**No bugs found.**';
 }
 
+// GitHub allows 65,536 characters. What the tests printed goes first, then the tests and fixes. The memory has
+// to stay whole, or the next review forgets every bug.
+const ROOM = 65_000;
 export function writeComment(shown: Shown): string {
+  const lighter = { ...shown, findings: shown.findings.map((one) => ({ ...one, output: '' })) };
+  for (const [what, details] of [[shown, true], [lighter, true], [lighter, false]] as const) {
+    const whole = `${write(what, details)}\n\n${remember(what.findings)}`;
+    if (whole.length <= ROOM) return whole;
+  }
+  let kept = lighter.findings.filter((one) => one.reason === 'proven');
+  while (kept.length && remember(kept).length > ROOM - 5000) kept = kept.slice(0, -1);
+  const memory = remember(kept);
+  return `${write(lighter, false).slice(0, ROOM - memory.length - 2)}\n\n${memory}`;
+}
+
+function write(shown: Shown, details: boolean): string {
   const open = shown.findings.filter((one) => one.reason === 'proven' && !one.fixedIn);
   const fixed = shown.findings.filter((one) => one.fixedIn);
   const unproven = shown.findings.filter((one) => one.reason !== 'proven');
   const notRead = shown.answer?.notRead ?? [];
-  const parts = [
+  return [
     MARK,
     '### Code review',
     headline(open.length, unproven.length, fixed.length, Boolean(shown.answer)),
-    ...open.map((one, i) => section(one, shown, i + 1)),
+    ...open.map((one, i) => section(one, shown, i + 1, details)),
+    open.length && !details ? 'This review is too long for one comment, so the tests and fixes are left out.' : '',
     fixed.length ? `#### Fixed\n\n${fixed.map((one) => `- ~~${plain(one.title)}~~ The test passes since ${one.fixedIn!.slice(0, 7)}.`).join('\n')}` : '',
     unproven.length ? `#### Not proven\n\nThe AI suspects these, but nothing has proven them. They may be wrong.\n\n${unproven
       .map((one) => `- ${plain(one.title)} (${place(one, shown)}). ${plain(one.why)}\n  *${REASONS[one.reason]}*`).join('\n')}` : '',
@@ -85,11 +101,5 @@ export function writeComment(shown: Shown): string {
       shown.answer ? `AI: ${plain(shown.answer.model)}${shown.answer.saved ? ` (${plain(shown.answer.saved)})` : ''}` : '',
       'Comment `/review` to run it again',
     ].filter(Boolean).join(' · '),
-  ].filter(Boolean);
-
-  // GitHub allows 65,536 characters. The memory matters more than old output, so output goes first.
-  const build = (findings: Remembered[]) => [...parts, remember(findings)].join('\n\n');
-  const full = build(shown.findings);
-  if (full.length < 64_000) return full;
-  return build(shown.findings.filter((one) => one.reason === 'proven').map((one) => ({ ...one, output: '' }))).slice(0, 65_000);
+  ].filter(Boolean).join('\n\n');
 }

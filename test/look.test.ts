@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -73,4 +74,25 @@ test('names changed files outside the project', () => {
   const { files, outside } = readPull(join(root, 'src'), 'main', 'change', '', '');
   assert.deepEqual(files.map((file) => file.path), ['pages.js']);
   assert.deepEqual(outside, ['test/notes.test.js']);
+});
+
+test('a renamed file shows what changed in it, not the whole file', () => {
+  const root = place();
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=a', '-c', 'user.email=a@b.c', '-c', 'commit.gpgsign=false', ...args], { cwd: root });
+  const code = (last: string) => Array.from({ length: 30 }, (_, i) => `const line${i} = ${i};\n`).join('') + last;
+  git('init', '-qb', 'main');
+  writeFileSync(join(root, 'old.js'), code('const size = 1;\n'));
+  git('add', '.'); git('commit', '-qm', 'one'); git('checkout', '-qb', 'change'); git('mv', 'old.js', 'new.js');
+  writeFileSync(join(root, 'new.js'), code('const size = 2;\n'));
+  git('commit', '-qam', 'two');
+  const [file, ...more] = readPull(root, 'main', 'change', '', '').files;
+  assert.deepEqual([file.path, file.status, more.length], ['new.js', 'renamed', 0]);
+  assert.match(file.patch, /-const size = 1;\n\+const size = 2;/);
+  assert.doesNotMatch(file.patch, /line3 /);
+});
+
+test('./src/a.js and src/a.js are the same file', () => {
+  const look = new Look(build('pr-01', place()));
+  look.read('./src/holds.js');
+  assert.ok(look.opened.has('src/holds.js'));
 });
