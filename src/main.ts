@@ -40,7 +40,7 @@ async function think(pull: Pull): Promise<Answer | null> {
   const message = describePull(pull, look, commands.testOne);
   const notRead = () => [...pull.files.filter((file) => file.status !== 'deleted' && !look.opened.has(file.path)).map((file) => file.path), ...pull.outside];
 
-  const file = values.saved && `${values.saved}/${fingerprint(message)}.json`;
+  const file = values.saved && `${values.saved}/${fingerprint(pull, commands.testOne)}.json`;
   if (file && existsSync(file)) return load<Answer>(file);
   const ai = settings(process.env);
   if (!ai) return null;

@@ -81,5 +81,8 @@ It touches ${pull.files.length} ${pull.files.length === 1 ? 'file' : 'files'}:
 ${parts.join('\n\n')}`;
 }
 
-// The same question always has the same fingerprint, so a saved answer can be found again
-export const fingerprint = (message: string) => createHash('sha256').update(INSTRUCTIONS).update(message).digest('hex').slice(0, 16);
+// The same code change always has the same fingerprint, so a saved answer can be found again, even if
+// someone edits the description in between
+export const fingerprint = (pull: Pull, testOne: string) => createHash('sha256')
+  .update(JSON.stringify([INSTRUCTIONS, testOne, pull.files.map(({ path, status, patch }) => [path, status, patch.replace(/^index .*$/gm, '')])]))
+  .digest('hex').slice(0, 16);

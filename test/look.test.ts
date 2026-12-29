@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { build } from '../exam/build.ts';
 import { Look } from '../src/look.ts';
-import { describePull } from '../src/prompt.ts';
+import { describePull, fingerprint } from '../src/prompt.ts';
 import { readPull } from '../src/pull.ts';
 
 const place = () => mkdtempSync(join(tmpdir(), 'look-'));
@@ -46,6 +46,15 @@ test('sees every file, not just the first 30', () => {
   const pull = readPull(root, 'main', 'change', '', '');
   assert.equal(pull.files.length, 34);
   assert.match(describePull(pull, new Look(root), ''), /needsCustomsForm/);
+});
+
+test('a saved answer is found again after the description changes, but not after the code does', () => {
+  const root = build('pr-07', place());
+  const first = readPull(root, 'main', 'change', 'List seats in order', '');
+  const edited = readPull(root, 'main', 'change', 'List seats in order', 'More words, added by a bot');
+  assert.equal(fingerprint(first, 'node --test'), fingerprint(edited, 'node --test'));
+  edited.files[0].patch += '\n+more code';
+  assert.notEqual(fingerprint(first, 'node --test'), fingerprint(edited, 'node --test'));
 });
 
 test('a file that does not fit counts as not read until the AI opens it', () => {
