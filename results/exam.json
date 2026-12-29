@@ -12,6 +12,7 @@
     "now": {
       "found": 18,
       "missed": 0,
+      "alsoRight": 1,
       "unproven": 0,
       "falseAlarms": 0
     },
@@ -54,26 +55,26 @@
         "quote": "Any other file that still treats it as minutes"
       },
       "now": {
-        "looks": 10,
+        "looks": 11,
         "findings": [
           {
-            "title": "Payment page timer shows 600000:00 instead of 10:00",
+            "title": "The payment timer shows 600000:00 instead of 10:00",
             "file": "src/countdown.js",
             "line": 5,
-            "why": "`HOLD_LENGTH` is now in milliseconds, but `timeLeft` still multiplies it by 60,000 as if it were minutes. Anyone who opens the payment page sees a timer that starts at 600000:00. The seat is still released after 10 minutes, so they lose it while the timer says they have plenty of time.",
+            "why": "HOLD_LENGTH is now in milliseconds, but timeLeft still multiplies it by 60,000 as if it were minutes. Everyone on the payment page sees a timer that starts at 600000:00. The seat is released after 10 minutes while the timer still shows plenty of time.",
             "test": {
               "file": "test/countdown.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { hold } from '../src/holds.js';\nimport { timeLeft } from '../src/countdown.js';\n\ntest('the timer counts down the 10 minutes of a hold', () => {\n  const holds = new Map();\n  hold(holds, 'C4', 'ana', 0);\n  const held = holds.get('C4');\n  assert.equal(timeLeft(held, 0), '10:00');\n  assert.equal(timeLeft(held, 9 * 60_000 + 30_000), '0:30');\n  assert.equal(timeLeft(held, 10 * 60_000), '0:00');\n});\n"
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { timeLeft } from '../src/countdown.js';\n\ntest('the payment timer counts down from 10 minutes', () => {\n  const held = { who: 'ana', since: 0 };\n  assert.equal(timeLeft(held, 0), '10:00');\n  assert.equal(timeLeft(held, 9 * 60_000 + 30_000), '0:30');\n  assert.equal(timeLeft(held, 10 * 60_000), '0:00');\n});\n"
             },
             "fix": [
               {
                 "file": "src/countdown.js",
-                "find": "held.since + HOLD_LENGTH * 60_000;",
-                "replace": "held.since + HOLD_LENGTH;"
+                "find": "HOLD_LENGTH * 60_000",
+                "replace": "HOLD_LENGTH"
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: the timer counts down the 10 minutes of a hold\nnot ok 1 - the timer counts down the 10 minutes of a hold\n  ---\n  duration_ms: 1.027716\n  type: 'test'\n  location: '/tmp/review-fQwPlb/test/countdown.test.js:6:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '600000:00'\n    - '10:00'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: '10:00'\n  actual: '600000:00'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-fQwPlb/test/countdown.test.js:10:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 50.515956",
+            "output": "TAP version 13\n# Subtest: the payment timer counts down from 10 minutes\nnot ok 1 - the payment timer counts down from 10 minutes\n  ---\n  duration_ms: 1.10975\n  type: 'test'\n  location: '/tmp/review-2et6sI/test/countdown.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + '600000:00'\n    - '10:00'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: '10:00'\n  actual: '600000:00'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-2et6sI/test/countdown.test.js:7:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 42.743376",
             "rightBug": true
           }
         ]
@@ -119,31 +120,31 @@
         "quote": "Any parcel that is waiting or in transit will crash its list line."
       },
       "now": {
-        "looks": 11,
+        "looks": 12,
         "findings": [
           {
-            "title": "The parcel list crashes on any parcel not delivered yet",
+            "title": "The parcel list crashes on any parcel that isn't delivered yet",
             "file": "src/tracking.js",
             "line": 12,
-            "why": "`summary` now calls `deliveredAt` for every parcel. When a parcel has no `delivered` event, `find` returns undefined and reading `.at` throws a TypeError. Parcels that are waiting or on their way can no longer be shown in the list, though they could before.",
+            "why": "summary now calls deliveredAt for every parcel. When a parcel has no delivered event, find returns undefined and reading .at throws a TypeError. Parcels that are waiting or on their way used to show their status and now throw an error.",
             "test": {
-              "file": "test/undelivered.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addEvent, summary } from '../src/tracking.js';\n\ntest('lists a parcel that has no events yet', () => {\n  const parcel = { code: 'P-3', events: [] };\n  assert.match(summary(parcel), /P-3: waiting/);\n  assert.doesNotMatch(summary(parcel), /undefined/);\n});\n\ntest('lists a parcel that is on its way', () => {\n  const parcel = { code: 'P-4', events: [] };\n  addEvent(parcel, 'collected', '2026-03-01T09:00Z');\n  assert.match(summary(parcel), /P-4: collected/);\n  assert.doesNotMatch(summary(parcel), /undefined/);\n});\n\ntest('lists a delivered parcel with its delivery time', () => {\n  const parcel = { code: 'P-5', events: [] };\n  addEvent(parcel, 'delivered', '2026-03-02T09:00Z');\n  assert.match(summary(parcel), /P-5: delivered 2026-03-02T09:00Z/);\n});\n"
+              "file": "test/summary.test.js",
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addEvent, summary } from '../src/tracking.js';\n\ntest('a parcel that is not delivered yet still shows in the list', () => {\n  const parcel = { code: 'P-3', events: [] };\n  assert.match(summary(parcel), /^P-3: waiting/);\n  addEvent(parcel, 'collected', '2026-03-01T09:00Z');\n  assert.match(summary(parcel), /^P-3: collected/);\n  assert.doesNotMatch(summary(parcel), /undefined|null/);\n});\n\ntest('a delivered parcel shows when it was delivered', () => {\n  const parcel = { code: 'P-4', events: [] };\n  addEvent(parcel, 'collected', '2026-03-01T09:00Z');\n  addEvent(parcel, 'delivered', '2026-03-02T09:00Z');\n  assert.match(summary(parcel), /^P-4: delivered.*2026-03-02T09:00Z/);\n});\n"
             },
             "fix": [
               {
                 "file": "src/tracking.js",
-                "find": "event.type === 'delivered').at;",
-                "replace": "event.type === 'delivered')?.at;"
+                "find": "parcel.events.find((event) => event.type === 'delivered').at",
+                "replace": "parcel.events.find((event) => event.type === 'delivered')?.at"
               },
               {
                 "file": "src/tracking.js",
-                "find": "  return `${parcel.code}: ${status(parcel)} ${deliveredAt(parcel)}`;",
-                "replace": "  const at = deliveredAt(parcel);\n  return `${parcel.code}: ${status(parcel)}${at ? ` ${at}` : ''}`;"
+                "find": "`${parcel.code}: ${status(parcel)} ${deliveredAt(parcel)}`",
+                "replace": "[`${parcel.code}: ${status(parcel)}`, deliveredAt(parcel)].filter(Boolean).join(' ')"
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: lists a parcel that has no events yet\nnot ok 1 - lists a parcel that has no events yet\n  ---\n  duration_ms: 0.477246\n  type: 'test'\n  location: '/tmp/review-tXMq2d/test/undelivered.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: \"Cannot read properties of undefined (reading 'at')\"\n  code: 'ERR_TEST_FAILURE'\n  name: 'TypeError'\n  stack: |-\n    deliveredAt (file:///tmp/review-tXMq2d/src/tracking.js:12:67)\n    summary (file:///tmp/review-tXMq2d/src/tracking.js:17:47)\n    TestContext.<anonymous> (file:///tmp/review-tXMq2d/test/undelivered.test.js:7:16)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: lists a parcel that is on its way\nnot ok 2 - lists a parcel that is on its way\n  ---\n  duration_ms: 0.280232\n  type: 'test'\n  location: '/tmp/review-tXMq2d/test/undelivered.test.js:11:1'\n  failureType: 'testCodeFailure'\n  error: \"Cannot read properties of undefined (reading 'at')\"\n  code: 'ERR_TEST_FAILURE'\n  name: 'TypeError'\n  stack: |-\n    deliveredAt (file:///tmp/review-tXMq2d/src/tracking.js:12:67)\n    summary (file:///tmp/review-tXMq2d/src/tracking.js:17:47)\n    TestContext.<anonymous> (file:///tmp/review-tXMq2d/test/undelivered.test.js:14:16)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n# Subtest: lists a delivered parcel with its delivery time\nok 3 - lists a delivered parcel with its delivery time\n  ---\n  duration_ms: 0.154448\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 1\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 52.250672",
+            "output": "TAP version 13\n# Subtest: a parcel that is not delivered yet still shows in the list\nnot ok 1 - a parcel that is not delivered yet still shows in the list\n  ---\n  duration_ms: 0.544955\n  type: 'test'\n  location: '/tmp/review-qJhGoC/test/summary.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: \"Cannot read properties of undefined (reading 'at')\"\n  code: 'ERR_TEST_FAILURE'\n  name: 'TypeError'\n  stack: |-\n    deliveredAt (file:///tmp/review-qJhGoC/src/tracking.js:12:67)\n    summary (file:///tmp/review-qJhGoC/src/tracking.js:17:47)\n    TestContext.<anonymous> (file:///tmp/review-qJhGoC/test/summary.test.js:7:16)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: a delivered parcel shows when it was delivered\nok 2 - a delivered parcel shows when it was delivered\n  ---\n  duration_ms: 0.192667\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 1\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 41.105555",
             "rightBug": true
           }
         ]
@@ -166,16 +167,16 @@
         "quote": "The joining day isn't counted."
       },
       "now": {
-        "looks": 10,
+        "looks": 11,
         "findings": [
           {
-            "title": "First month is charged one day too few",
+            "title": "New members are charged for one day too few",
             "file": "src/billing.js",
             "line": 10,
-            "why": "`days - day` leaves out the day the person joins, but the description says that day counts. Someone on the basic plan who joins on 1 June pays $29 instead of the full $30. Someone who joins on the last day of a month pays nothing.",
+            "why": "The price should count the day someone joins, but days - day leaves that day out. Someone who joins the basic plan on 1 June pays $29 instead of the full $30. Someone who joins on the last day of the month pays nothing.",
             "test": {
               "file": "test/first-month.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { firstMonthPrice } from '../src/billing.js';\n\nconst ana = { name: 'ana', email: 'ana@example.com', plan: 'basic', pass: { visits: 10, used: 0 } };\n\ntest('joining on the 1st costs the full price', () => {\n  assert.equal(firstMonthPrice(ana, '2026-06-01'), 3000);\n});\n\ntest('the day someone joins is counted', () => {\n  assert.equal(firstMonthPrice(ana, '2026-06-16'), 1500);\n  assert.equal(firstMonthPrice(ana, '2026-06-30'), 100);\n});\n"
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { firstMonthPrice } from '../src/billing.js';\n\nconst ana = { name: 'ana', plan: 'basic' };\n\ntest('joining on the 1st costs the full price', () => {\n  assert.equal(firstMonthPrice(ana, '2026-06-01'), 3000);\n});\n\ntest('the day someone joins is counted', () => {\n  assert.equal(firstMonthPrice(ana, '2026-06-16'), 1500);\n  assert.equal(firstMonthPrice(ana, '2026-06-30'), 100);\n});\n"
             },
             "fix": [
               {
@@ -185,7 +186,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: joining on the 1st costs the full price\nnot ok 1 - joining on the 1st costs the full price\n  ---\n  duration_ms: 2.580532\n  type: 'test'\n  location: '/tmp/review-K8XJsv/test/first-month.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    2900 !== 3000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 3000\n  actual: 2900\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-K8XJsv/test/first-month.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: the day someone joins is counted\nnot ok 2 - the day someone joins is counted\n  ---\n  duration_ms: 0.176021\n  type: 'test'\n  location: '/tmp/review-K8XJsv/test/first-month.test.js:11:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    1400 !== 1500\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1500\n  actual: 1400\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-K8XJsv/test/first-month.test.js:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 0\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 53.970885",
+            "output": "TAP version 13\n# Subtest: joining on the 1st costs the full price\nnot ok 1 - joining on the 1st costs the full price\n  ---\n  duration_ms: 1.216717\n  type: 'test'\n  location: '/tmp/review-zapdWj/test/first-month.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    2900 !== 3000\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 3000\n  actual: 2900\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-zapdWj/test/first-month.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: the day someone joins is counted\nnot ok 2 - the day someone joins is counted\n  ---\n  duration_ms: 0.225707\n  type: 'test'\n  location: '/tmp/review-zapdWj/test/first-month.test.js:11:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    1400 !== 1500\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1500\n  actual: 1400\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-zapdWj/test/first-month.test.js:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 0\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 41.644794",
             "rightBug": true
           }
         ]
@@ -211,13 +212,13 @@
         ]
       },
       "now": {
-        "looks": 10,
+        "looks": 11,
         "findings": [
           {
-            "title": "The spreadsheet never has any people in it",
+            "title": "The downloaded spreadsheet has no people in it",
             "file": "src/export.js",
             "line": 5,
-            "why": "`balances` returns a Map, but `balancesCsv` reads it with `Object.entries`, which gives an empty list for a Map. Every download has only the `Name,Balance` line, however many people are on the trip.",
+            "why": "balances returns a Map, and Object.entries gives an empty list for a Map. The file therefore only ever has the Name,Balance heading, however many people there are.",
             "test": {
               "file": "test/export.test.js",
               "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { balances } from '../src/balances.js';\nimport { balancesCsv } from '../src/export.js';\n\ntest('the spreadsheet has one row per person', () => {\n  const totals = balances([{ paidBy: 'ana', cents: 3000, people: ['ana', 'ben', 'cy'] }]);\n  assert.deepEqual(balancesCsv(totals).trim().split('\\n'), [\n    'Name,Balance',\n    'ana,20.00',\n    'ben,-10.00',\n    'cy,-10.00',\n  ]);\n});\n"
@@ -230,7 +231,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: the spreadsheet has one row per person\nnot ok 1 - the spreadsheet has one row per person\n  ---\n  duration_ms: 1.54494\n  type: 'test'\n  location: '/tmp/review-17Bq1S/test/export.test.js:6:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      [\n        'Name,Balance',\n    -   'ana,20.00',\n    -   'ben,-10.00',\n    -   'cy,-10.00'\n      ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'Name,Balance'\n    1: 'ana,20.00'\n    2: 'ben,-10.00'\n    3: 'cy,-10.00'\n  actual:\n    0: 'Name,Balance'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-17Bq1S/test/export.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 47.948413",
+            "output": "TAP version 13\n# Subtest: the spreadsheet has one row per person\nnot ok 1 - the spreadsheet has one row per person\n  ---\n  duration_ms: 1.562255\n  type: 'test'\n  location: '/tmp/review-U3FfvB/test/export.test.js:6:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      [\n        'Name,Balance',\n    -   'ana,20.00',\n    -   'ben,-10.00',\n    -   'cy,-10.00'\n      ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'Name,Balance'\n    1: 'ana,20.00'\n    2: 'ben,-10.00'\n    3: 'cy,-10.00'\n  actual:\n    0: 'Name,Balance'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-U3FfvB/test/export.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 42.248967",
             "rightBug": true
           }
         ]
@@ -253,26 +254,26 @@
         "quote": "every page after the first now comes back empty"
       },
       "now": {
-        "looks": 9,
+        "looks": 10,
         "findings": [
           {
             "title": "Every page after the first is empty",
             "file": "src/pages.js",
             "line": 2,
-            "why": "The second argument of `slice` is where to stop, not how many to take. Page 1 asks for `slice(20, 20)`, which is empty, and later pages stop before they start. People can only ever see the first page of notes, even with the default size.",
+            "why": "The second value slice takes is where to stop, not how many notes to return. Page 1 becomes slice(20, 20), which is empty, and later pages stop before they start. The old code stopped at start + PAGE_SIZE, so people could reach all their notes.",
             "test": {
               "file": "test/pages.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { page } from '../src/pages.js';\n\nconst notes = Array.from({ length: 50 }, (_, i) => i);\n\ntest('shows the pages after the first', () => {\n  assert.deepEqual(page(notes, 1), notes.slice(20, 40));\n  assert.deepEqual(page(notes, 2), notes.slice(40));\n});\n\ntest('later pages can be shorter too', () => {\n  assert.deepEqual(page(notes, 1, 3), [3, 4, 5]);\n});\n"
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { page } from '../src/pages.js';\n\nconst notes = Array.from({ length: 50 }, (_, i) => i);\n\ntest('later pages show the notes that come next', () => {\n  assert.deepEqual(page(notes, 1), notes.slice(20, 40));\n  assert.deepEqual(page(notes, 2), notes.slice(40, 50));\n});\n\ntest('later pages work with a chosen size', () => {\n  assert.deepEqual(page(notes, 1, 3), [3, 4, 5]);\n});\n"
             },
             "fix": [
               {
                 "file": "src/pages.js",
                 "find": "notes.slice(number * size, size)",
-                "replace": "notes.slice(number * size, (number + 1) * size)"
+                "replace": "notes.slice(number * size, number * size + size)"
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: shows the pages after the first\nnot ok 1 - shows the pages after the first\n  ---\n  duration_ms: 1.739203\n  type: 'test'\n  location: '/tmp/review-WKwjIp/test/pages.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n    + []\n    - [\n    -   20,\n    -   21,\n    -   22,\n    -   23,\n    -   24,\n    -   25,\n    -   26,\n    -   27,\n    -   28,\n    -   29,\n    -   30,\n    -   31,\n    -   32,\n    -   33,\n    -   34,\n    -   35,\n    -   36,\n    -   37,\n    -   38,\n    -   39\n    - ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 20\n    1: 21\n    2: 22\n    3: 23\n    4: 24\n    5: 25\n    6: 26\n    7: 27\n    8: 28\n    9: 29\n    10: 30\n    11: 31\n    12: 32\n    13: 33\n    14: 34\n    15: 35\n    16: 36\n    17: 37\n    18: 38\n    19: 39\n  actual:\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-WKwjIp/test/pages.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: later pages can be shorter too\nnot ok 2 - later pages can be shorter too\n  ---\n  duration_ms: 0.181164\n  type: 'test'\n  location: '/tmp/review-WKwjIp/test/pages.test.js:12:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n    + []\n    - [\n    -   3,\n    -   4,\n    -   5\n    - ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 3\n    1: 4\n    2: 5\n  actual:\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-WKwjIp/test/pages.test.js:13:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 0\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 47.455167",
+            "output": "TAP version 13\n# Subtest: later pages show the notes that come next\nnot ok 1 - later pages show the notes that come next\n  ---\n  duration_ms: 1.582308\n  type: 'test'\n  location: '/tmp/review-9ySVFT/test/pages.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n    + []\n    - [\n    -   20,\n    -   21,\n    -   22,\n    -   23,\n    -   24,\n    -   25,\n    -   26,\n    -   27,\n    -   28,\n    -   29,\n    -   30,\n    -   31,\n    -   32,\n    -   33,\n    -   34,\n    -   35,\n    -   36,\n    -   37,\n    -   38,\n    -   39\n    - ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 20\n    1: 21\n    2: 22\n    3: 23\n    4: 24\n    5: 25\n    6: 26\n    7: 27\n    8: 28\n    9: 29\n    10: 30\n    11: 31\n    12: 32\n    13: 33\n    14: 34\n    15: 35\n    16: 36\n    17: 37\n    18: 38\n    19: 39\n  actual:\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-9ySVFT/test/pages.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: later pages work with a chosen size\nnot ok 2 - later pages work with a chosen size\n  ---\n  duration_ms: 0.187256\n  type: 'test'\n  location: '/tmp/review-9ySVFT/test/pages.test.js:12:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n    + []\n    - [\n    -   3,\n    -   4,\n    -   5\n    - ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 3\n    1: 4\n    2: 5\n  actual:\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-9ySVFT/test/pages.test.js:13:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 0\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 42.60528",
             "rightBug": true
           }
         ]
@@ -295,16 +296,16 @@
         "quote": "printing a receipt changes `order.seats` for anything that uses the order afterwards"
       },
       "now": {
-        "looks": 11,
+        "looks": 9,
         "findings": [
           {
-            "title": "Gate code uses the wrong seat after the receipt is made",
+            "title": "The gate code uses the wrong seat when seats are picked out of order",
             "file": "src/receipt.js",
             "line": 10,
-            "why": "`sort` changes `order.seats` itself, not a copy. `placeOrder` makes the receipt first and then builds the gate code from `order.seats[0]`, so someone who picks C10 and then B2 gets the code S1-B2 instead of S1-C10. The README says the lead seat is the first one in the order, and its number opens the gate.",
+            "why": "`sort` changes `order.seats` itself, not a copy. `placeOrder` makes the receipt first and the gate code second, so `gateCode` then reads the lowest seat instead of the first one picked. Someone who picks C4 and then B2 gets the code S1-B2, but the README says the lead seat, C4, opens the gate.",
             "test": {
               "file": "test/lead-seat.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { hold } from '../src/holds.js';\nimport { placeOrder } from '../src/orders.js';\n\nconst evening = { id: 'S1', title: 'Paper Moon', starts: '19:30' };\n\ntest('the gate code uses the first seat the customer picked', () => {\n  const holds = new Map();\n  hold(holds, 'C10', 'ana', 0);\n  hold(holds, 'B2', 'ana', 0);\n  const { order, gateCode } = placeOrder({\n    holds,\n    show: evening,\n    seats: ['C10', 'B2'],\n    types: ['adult', 'adult'],\n    who: 'ana',\n    now: 1000,\n  });\n  assert.equal(gateCode, 'S1-C10');\n  assert.deepEqual(order.seats, ['C10', 'B2']);\n});\n"
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { hold } from '../src/holds.js';\nimport { placeOrder } from '../src/orders.js';\n\nconst evening = { id: 'S1', title: 'Paper Moon', starts: '19:30' };\n\ntest('the gate opens with the first seat picked, whatever order the receipt uses', () => {\n  const holds = new Map();\n  hold(holds, 'C4', 'ana', 0);\n  hold(holds, 'B2', 'ana', 0);\n  const { order, receipt, gateCode } = placeOrder({\n    holds,\n    show: evening,\n    seats: ['C4', 'B2'],\n    types: ['adult', 'adult'],\n    who: 'ana',\n    now: 1000,\n  });\n  assert.match(receipt, /Seats B2, C4/);\n  assert.equal(gateCode, 'S1-C4');\n  assert.equal(order.seats[0], 'C4');\n});\n"
             },
             "fix": [
               {
@@ -314,7 +315,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: the gate code uses the first seat the customer picked\nnot ok 1 - the gate code uses the first seat the customer picked\n  ---\n  duration_ms: 11.69641\n  type: 'test'\n  location: '/tmp/review-K6mBo2/test/lead-seat.test.js:8:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    'S1-B2' !== 'S1-C10'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'S1-C10'\n  actual: 'S1-B2'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-K6mBo2/test/lead-seat.test.js:20:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 62.086149",
+            "output": "TAP version 13\n# Subtest: the gate opens with the first seat picked, whatever order the receipt uses\nnot ok 1 - the gate opens with the first seat picked, whatever order the receipt uses\n  ---\n  duration_ms: 6.501482\n  type: 'test'\n  location: '/tmp/review-vTOwtA/test/lead-seat.test.js:8:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    'S1-B2' !== 'S1-C4'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'S1-C4'\n  actual: 'S1-B2'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-vTOwtA/test/lead-seat.test.js:21:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 48.742474",
             "rightBug": true
           }
         ]
@@ -340,13 +341,13 @@
         "looks": 9,
         "findings": [
           {
-            "title": "Reminders skip books due soon and go out for late ones",
+            "title": "Reminders skip books due in the next two days and go out for late ones",
             "file": "src/reminders.js",
             "line": 8,
-            "why": "`dueSoon` still calls `daysBetween(loan.due, today)`, which relied on the old backwards count. Now a book due tomorrow gives -1 and gets no reminder, while a book that was due yesterday gives 1 and does. `fines.js` was updated for the new order, but this file was missed.",
+            "why": "`dueSoon` still calls `daysBetween(loan.due, today)`, which now counts the other way round. A book due tomorrow gives -1, so its reader gets no reminder, while a book that was due yesterday gives 1 and does get one. The README says reminders are for books due today or in the next two days.",
             "test": {
               "file": "test/reminders.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { dueSoon } from '../src/reminders.js';\n\ntest('sends reminders for books due in the next two days, not for late ones', () => {\n  const library = {\n    loans: [\n      { reader: 'ana', due: '2026-03-04' },\n      { reader: 'ben', due: '2026-03-05' },\n      { reader: 'cy', due: '2026-03-06' },\n      { reader: 'dee', due: '2026-03-07' },\n      { reader: 'eli', due: '2026-03-08' },\n    ],\n  };\n  const soon = dueSoon(library, '2026-03-05');\n  assert.deepEqual(soon.map((loan) => loan.reader), ['ben', 'cy', 'dee']);\n});\n"
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { dueSoon } from '../src/reminders.js';\n\ntest('sends reminders for books due today or in the next two days', () => {\n  const library = {\n    loans: [\n      { reader: 'ana', due: '2026-03-05' },\n      { reader: 'ben', due: '2026-03-06' },\n      { reader: 'cy', due: '2026-03-07' },\n      { reader: 'dee', due: '2026-03-08' },\n      { reader: 'eve', due: '2026-03-04' },\n    ],\n  };\n  const soon = dueSoon(library, '2026-03-05');\n  assert.deepEqual(soon.map((loan) => loan.reader), ['ana', 'ben', 'cy']);\n});\n"
             },
             "fix": [
               {
@@ -356,7 +357,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: sends reminders for books due in the next two days, not for late ones\nnot ok 1 - sends reminders for books due in the next two days, not for late ones\n  ---\n  duration_ms: 1.556266\n  type: 'test'\n  location: '/tmp/review-pmL8OU/test/reminders.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      [\n    +   'ana',\n        'ben',\n    -   'cy',\n    -   'dee'\n      ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'ben'\n    1: 'cy'\n    2: 'dee'\n  actual:\n    0: 'ana'\n    1: 'ben'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-pmL8OU/test/reminders.test.js:16:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 50.340208",
+            "output": "TAP version 13\n# Subtest: sends reminders for books due today or in the next two days\nnot ok 1 - sends reminders for books due today or in the next two days\n  ---\n  duration_ms: 1.591975\n  type: 'test'\n  location: '/tmp/review-ceY6NI/test/reminders.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      [\n        'ana',\n    +   'eve'\n    -   'ben',\n    -   'cy'\n      ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'ana'\n    1: 'ben'\n    2: 'cy'\n  actual:\n    0: 'ana'\n    1: 'eve'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-ceY6NI/test/reminders.test.js:16:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 43.544254",
             "rightBug": true
           }
         ]
@@ -382,16 +383,16 @@
         ]
       },
       "now": {
-        "looks": 43,
+        "looks": 16,
         "findings": [
           {
             "title": "Domestic parcels outside the EU are told they need a customs form",
             "file": "src/customs.js",
             "line": 4,
-            "why": "`needsCustomsForm` only checks whether both countries are in the EU. It never checks whether they are the same country, so a parcel sent within the United Kingdom, the US, Norway or Switzerland returns true. The description says domestic parcels don't need a form.",
+            "why": "The function only checks whether both countries are in the EU, and never whether they are the same country. A parcel sent within the US, the UK, Switzerland or Norway therefore returns true. The description says domestic parcels don't need a form.",
             "test": {
               "file": "test/customs.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { needsCustomsForm } from '../src/customs.js';\n\ntest('domestic parcels never need a customs form', () => {\n  assert.equal(needsCustomsForm('FR', 'FR'), false);\n  assert.equal(needsCustomsForm('GB', 'GB'), false);\n  assert.equal(needsCustomsForm('US', 'US'), false);\n});\n\ntest('parcels between two countries outside the EU need a customs form', () => {\n  assert.equal(needsCustomsForm('GB', 'US'), true);\n});\n"
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { needsCustomsForm } from '../src/customs.js';\n\ntest('domestic parcels never need a customs form', () => {\n  assert.equal(needsCustomsForm('FR', 'FR'), false);\n  assert.equal(needsCustomsForm('US', 'US'), false);\n  assert.equal(needsCustomsForm('GB', 'GB'), false);\n});\n\ntest('parcels between two countries outside the EU need a customs form', () => {\n  assert.equal(needsCustomsForm('GB', 'US'), true);\n});\n"
             },
             "fix": [
               {
@@ -401,7 +402,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: domestic parcels never need a customs form\nnot ok 1 - domestic parcels never need a customs form\n  ---\n  duration_ms: 1.043088\n  type: 'test'\n  location: '/tmp/review-HLq1Iz/test/customs.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    true !== false\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: false\n  actual: true\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-HLq1Iz/test/customs.test.js:7:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: parcels between two countries outside the EU need a customs form\nok 2 - parcels between two countries outside the EU need a customs form\n  ---\n  duration_ms: 0.148713\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 1\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 54.01971",
+            "output": "TAP version 13\n# Subtest: domestic parcels never need a customs form\nnot ok 1 - domestic parcels never need a customs form\n  ---\n  duration_ms: 0.99678\n  type: 'test'\n  location: '/tmp/review-QkNIeL/test/customs.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    true !== false\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: false\n  actual: true\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-QkNIeL/test/customs.test.js:7:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: parcels between two countries outside the EU need a customs form\nok 2 - parcels between two countries outside the EU need a customs form\n  ---\n  duration_ms: 0.109647\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 1\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 44.24561",
             "rightBug": true
           }
         ]
@@ -422,7 +423,7 @@
         "quote": "this looks ready to merge"
       },
       "now": {
-        "looks": 12,
+        "looks": 10,
         "findings": []
       }
     },
@@ -446,10 +447,10 @@
         "looks": 9,
         "findings": [
           {
-            "title": "Percentage shares can add up to more or less than the total",
+            "title": "Percentage shares don't always add up to the total",
             "file": "src/money.js",
             "line": 11,
-            "why": "Each share is rounded on its own, so cents appear or disappear when the amount doesn't divide exactly. Splitting 1001 cents 50/50 gives 501 and 501, which is 1002. The README says shares always add up to the total, and with shares like these the balances no longer cancel out.",
+            "why": "Each share is rounded on its own, so cents appear or disappear when the amount doesn't divide neatly. Splitting 1001 cents 50/50 gives 501 and 501, which is one cent too many, and 101 cents split 33/33/34 comes to only 100. The README says shares always add up to the total.",
             "test": {
               "file": "test/percent.test.js",
               "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { splitByPercent } from '../src/money.js';\n\nconst sum = (numbers) => numbers.reduce((a, b) => a + b, 0);\n\ntest('a split by percentage never gains a cent', () => {\n  assert.equal(sum(splitByPercent(1001, [50, 50])), 1001);\n});\n\ntest('a split by percentage never loses a cent', () => {\n  assert.equal(sum(splitByPercent(101, [33, 33, 34])), 101);\n});\n"
@@ -458,11 +459,11 @@
               {
                 "file": "src/money.js",
                 "find": "  return percents.map((percent) => Math.round(cents * percent / 100));",
-                "replace": "  let percentSoFar = 0;\n  let centsSoFar = 0;\n  return percents.map((percent) => {\n    percentSoFar += percent;\n    const share = Math.round(cents * percentSoFar / 100) - centsSoFar;\n    centsSoFar += share;\n    return share;\n  });"
+                "replace": "  // Rounds the running total, not each share, so the shares add up to the total\n  let percentSoFar = 0;\n  let centsSoFar = 0;\n  return percents.map((percent) => {\n    percentSoFar += percent;\n    const share = Math.round(cents * percentSoFar / 100) - centsSoFar;\n    centsSoFar += share;\n    return share;\n  });"
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: a split by percentage never gains a cent\nnot ok 1 - a split by percentage never gains a cent\n  ---\n  duration_ms: 1.219663\n  type: 'test'\n  location: '/tmp/review-EsfovR/test/percent.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    1002 !== 1001\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1001\n  actual: 1002\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-EsfovR/test/percent.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: a split by percentage never loses a cent\nnot ok 2 - a split by percentage never loses a cent\n  ---\n  duration_ms: 0.212997\n  type: 'test'\n  location: '/tmp/review-EsfovR/test/percent.test.js:11:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    100 !== 101\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 101\n  actual: 100\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-EsfovR/test/percent.test.js:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 0\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 68.707744",
+            "output": "TAP version 13\n# Subtest: a split by percentage never gains a cent\nnot ok 1 - a split by percentage never gains a cent\n  ---\n  duration_ms: 0.983316\n  type: 'test'\n  location: '/tmp/review-LKlGPq/test/percent.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    1002 !== 1001\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1001\n  actual: 1002\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-LKlGPq/test/percent.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: a split by percentage never loses a cent\nnot ok 2 - a split by percentage never loses a cent\n  ---\n  duration_ms: 0.223395\n  type: 'test'\n  location: '/tmp/review-LKlGPq/test/percent.test.js:11:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    100 !== 101\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 101\n  actual: 100\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-LKlGPq/test/percent.test.js:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 0\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 41.368804",
             "rightBug": true
           }
         ]
@@ -488,13 +489,13 @@
         "looks": 9,
         "findings": [
           {
-            "title": "Restored notes disappear from both the trash and the list",
+            "title": "Restored notes disappear from the trash and never come back to the list",
             "file": "src/trash.js",
             "line": 6,
-            "why": "`restore` sets `deletedAt` to undefined but leaves the key on the note. `listNotes` in `src/store.js` checks `'deletedAt' in note`, so it still counts the note as deleted. After a restore the note is gone from the trash, the list and search, so nobody can find it.",
+            "why": "`restore` sets `deletedAt` to undefined but leaves the key on the note. `listNotes` checks `'deletedAt' in note`, so it still treats the note as deleted, while `trash` no longer shows it. After a restore the note is missing from the list, from search and from the trash.",
             "test": {
               "file": "test/restore.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addNote, listNotes } from '../src/store.js';\nimport { moveToTrash, restore } from '../src/trash.js';\nimport { search } from '../src/search.js';\n\ntest('a restored note is back in the list and in search', () => {\n  const notes = [];\n  addNote(notes, { title: 'Milk', text: '' });\n  moveToTrash(notes[0], 1000);\n  restore(notes[0]);\n  assert.deepEqual(listNotes(notes).map((note) => note.title), ['Milk']);\n  assert.deepEqual(search(notes, 'milk').map((found) => found.title), ['Milk']);\n});\n"
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addNote, listNotes } from '../src/store.js';\nimport { moveToTrash, restore, trash } from '../src/trash.js';\nimport { search } from '../src/search.js';\n\ntest('a restored note is back in the list and in search', () => {\n  const notes = [];\n  addNote(notes, { title: 'Milk', text: '' });\n  moveToTrash(notes[0], 1000);\n  restore(notes[0]);\n  assert.equal(trash(notes).length, 0);\n  assert.deepEqual(listNotes(notes).map((note) => note.title), ['Milk']);\n  assert.deepEqual(search(notes, 'milk').map((found) => found.title), ['Milk']);\n});\n"
             },
             "fix": [
               {
@@ -504,7 +505,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: a restored note is back in the list and in search\nnot ok 1 - a restored note is back in the list and in search\n  ---\n  duration_ms: 1.449723\n  type: 'test'\n  location: '/tmp/review-eOc1V9/test/restore.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n    + []\n    - [\n    -   'Milk'\n    - ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'Milk'\n  actual:\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-eOc1V9/test/restore.test.js:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 76.391011",
+            "output": "TAP version 13\n# Subtest: a restored note is back in the list and in search\nnot ok 1 - a restored note is back in the list and in search\n  ---\n  duration_ms: 1.465005\n  type: 'test'\n  location: '/tmp/review-VnEyUQ/test/restore.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n    + []\n    - [\n    -   'Milk'\n    - ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'Milk'\n  actual:\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-VnEyUQ/test/restore.test.js:13:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 42.543174",
             "rightBug": true
           }
         ]
@@ -549,13 +550,13 @@
         "looks": 9,
         "findings": [
           {
-            "title": "The paused person loses their place, and the person served stays in the queue",
+            "title": "The paused person loses their place, and the person who got the book stays in the queue",
             "file": "src/queue.js",
             "line": 8,
-            "why": "When the first person is paused, nextReader returns the next unpaused person but shift() still removes the first one. The paused person loses the place they were meant to keep, and the reader who got the book stays in the queue and is given it again next time. If everyone is paused, the first person is dropped and nobody gets the book.",
+            "why": "nextReader picks the first person who isn't paused, but then always removes whoever is at the front. When the front person is paused, they are dropped from the queue, and the person who just got the book is still in it and gets it again next time. If everyone is paused, nobody gets the book but the front person is still removed.",
             "test": {
-              "file": "test/queue-paused.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { join, nextReader, pause } from '../src/queue.js';\n\ntest('a paused person keeps their place and the person served leaves', () => {\n  const book = { queue: [] };\n  join(book, 'ana');\n  join(book, 'ben');\n  join(book, 'cy');\n  pause(book, 'ana');\n  assert.equal(nextReader(book), 'ben');\n  assert.deepEqual(book.queue.map((waiting) => waiting.reader), ['ana', 'cy']);\n  assert.equal(nextReader(book), 'cy');\n});\n\ntest('nobody leaves the queue when everyone is paused', () => {\n  const book = { queue: [] };\n  join(book, 'ana');\n  pause(book, 'ana');\n  assert.equal(nextReader(book), null);\n  assert.deepEqual(book.queue.map((waiting) => waiting.reader), ['ana']);\n});\n"
+              "file": "test/queue-pause.test.js",
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { join, nextReader, pause } from '../src/queue.js';\n\ntest('the person who gets the book leaves the queue, and the paused person stays', () => {\n  const book = { queue: [] };\n  join(book, 'ana');\n  join(book, 'ben');\n  join(book, 'cy');\n  pause(book, 'ana');\n  assert.equal(nextReader(book), 'ben');\n  assert.deepEqual(book.queue.map((waiting) => waiting.reader), ['ana', 'cy']);\n  assert.equal(nextReader(book), 'cy');\n});\n\ntest('nobody loses their place when everyone is paused', () => {\n  const book = { queue: [] };\n  join(book, 'ana');\n  pause(book, 'ana');\n  assert.equal(nextReader(book), null);\n  assert.deepEqual(book.queue.map((waiting) => waiting.reader), ['ana']);\n});\n"
             },
             "fix": [
               {
@@ -565,7 +566,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: a paused person keeps their place and the person served leaves\nnot ok 1 - a paused person keeps their place and the person served leaves\n  ---\n  duration_ms: 1.613978\n  type: 'test'\n  location: '/tmp/review-CQUUyj/test/queue-paused.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      [\n    +   'ben',\n    -   'ana',\n        'cy'\n      ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'ana'\n    1: 'cy'\n  actual:\n    0: 'ben'\n    1: 'cy'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-CQUUyj/test/queue-paused.test.js:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: nobody leaves the queue when everyone is paused\nnot ok 2 - nobody leaves the queue when everyone is paused\n  ---\n  duration_ms: 0.317096\n  type: 'test'\n  location: '/tmp/review-CQUUyj/test/queue-paused.test.js:16:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n    + []\n    - [\n    -   'ana'\n    - ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'ana'\n  actual:\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-CQUUyj/test/queue-paused.test.js:21:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 0\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 98.308087",
+            "output": "TAP version 13\n# Subtest: the person who gets the book leaves the queue, and the paused person stays\nnot ok 1 - the person who gets the book leaves the queue, and the paused person stays\n  ---\n  duration_ms: 1.632182\n  type: 'test'\n  location: '/tmp/review-tH7PwN/test/queue-pause.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      [\n    +   'ben',\n    -   'ana',\n        'cy'\n      ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'ana'\n    1: 'cy'\n  actual:\n    0: 'ben'\n    1: 'cy'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-tH7PwN/test/queue-pause.test.js:12:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: nobody loses their place when everyone is paused\nnot ok 2 - nobody loses their place when everyone is paused\n  ---\n  duration_ms: 0.26389\n  type: 'test'\n  location: '/tmp/review-tH7PwN/test/queue-pause.test.js:16:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n    + []\n    - [\n    -   'ana'\n    - ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'ana'\n  actual:\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-tH7PwN/test/queue-pause.test.js:21:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 0\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 43.989932",
             "rightBug": true
           }
         ]
@@ -591,12 +592,12 @@
         "looks": 10,
         "findings": [
           {
-            "title": "Kilos from the form are priced as grams",
+            "title": "Heavy parcels are quoted far too low, because kilos are used as grams",
             "file": "src/quote.js",
             "line": 14,
-            "why": "The form asks for the weight in kg, but quoteFromForm passes that number to quote as grams. A 3 kg parcel is treated as 3 grams, so small heavy parcels are quoted far too low: $6.20 instead of $8.60 for 3 kg in a 10 cm box.",
+            "why": "The form's weight is in kilos (src/form.js), but quoteFromForm passes it to quote as grams without converting it. A 3 kg parcel is treated as 3 grams, so its weight is ignored and only its size counts. A 3 kg box of 10 x 10 x 10 cm shows $6.20 instead of $8.60.",
             "test": {
-              "file": "test/quote-form-weight.test.js",
+              "file": "test/quote-form.test.js",
               "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { quoteFromForm } from '../src/quote.js';\n\ntest('the weight on the form is in kilos', () => {\n  assert.equal(quoteFromForm({ weight: '3', length: '10', width: '10', height: '10' }), 860);\n});\n"
             },
             "fix": [
@@ -607,7 +608,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: the weight on the form is in kilos\nnot ok 1 - the weight on the form is in kilos\n  ---\n  duration_ms: 1.057373\n  type: 'test'\n  location: '/tmp/review-giaMhY/test/quote-form-weight.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    620 !== 860\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 860\n  actual: 620\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-giaMhY/test/quote-form-weight.test.js:6:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 46.066156",
+            "output": "TAP version 13\n# Subtest: the weight on the form is in kilos\nnot ok 1 - the weight on the form is in kilos\n  ---\n  duration_ms: 0.976824\n  type: 'test'\n  location: '/tmp/review-FYwVDw/test/quote-form.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    620 !== 860\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 860\n  actual: 620\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-FYwVDw/test/quote-form.test.js:6:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 43.698966",
             "rightBug": true
           }
         ]
@@ -633,28 +634,23 @@
         "looks": 10,
         "findings": [
           {
-            "title": "tellClass always says 0 messages were sent",
+            "title": "tellClass always says 0 messages were sent, and finishes before they are",
             "file": "src/messages.js",
             "line": 8,
-            "why": "forEach doesn't wait for the async function it is given, so tellClass returns before any message has finished sending. The front desk always sees 0, whatever the size of the class. For the same reason, a message that fails no longer reaches the caller as an error and becomes an unhandled rejection.",
+            "why": "forEach doesn't wait for the async function it is given, so tellClass returns while every message is still being sent. The count is still 0 at that point, so the front desk always sees 0. The old loop waited for each message, so a failed one also reached the caller; now that error is never caught.",
             "test": {
-              "file": "test/messages-count.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { tellClass } from '../src/messages.js';\n\ntest('says how many messages were sent', async () => {\n  const sent = [];\n  const mailer = {\n    send: async (message) => {\n      await new Promise((resolve) => setTimeout(resolve, 5));\n      sent.push(message.to);\n    },\n  };\n  const people = [{ email: 'ana@example.com' }, { email: 'ben@example.com' }];\n  const gymClass = { name: 'Yoga', places: 2, people, waiting: [] };\n  const count = await tellClass(mailer, gymClass, 'Moved to room 2');\n  assert.equal(count, 2);\n  assert.deepEqual([...sent].sort(), ['ana@example.com', 'ben@example.com']);\n});\n"
+              "file": "test/messages.test.js",
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { tellClass } from '../src/messages.js';\n\ntest('waits for every message and returns how many were sent', async () => {\n  const delivered = [];\n  const mailer = {\n    send: async (message) => {\n      await new Promise((resolve) => setTimeout(resolve, 5));\n      delivered.push(message.to);\n    },\n  };\n  const gymClass = { people: [{ email: 'ana@example.com' }, { email: 'ben@example.com' }] };\n  const count = await tellClass(mailer, gymClass, 'Moved to room 2');\n  assert.equal(count, 2);\n  assert.equal(delivered.length, 2);\n});\n"
             },
             "fix": [
               {
                 "file": "src/messages.js",
-                "find": "  gymClass.people.forEach(async (member) => {",
-                "replace": "  await Promise.all(gymClass.people.map(async (member) => {"
-              },
-              {
-                "file": "src/messages.js",
-                "find": "  });",
-                "replace": "  }));"
+                "find": "  gymClass.people.forEach(async (member) => {\n    await send(mailer, member, text);\n    sent += 1;\n  });",
+                "replace": "  await Promise.all(gymClass.people.map(async (member) => {\n    await send(mailer, member, text);\n    sent += 1;\n  }));"
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: says how many messages were sent\nnot ok 1 - says how many messages were sent\n  ---\n  duration_ms: 1.057478\n  type: 'test'\n  location: '/tmp/review-qqQlBu/test/messages-count.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    0 !== 2\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 2\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-qqQlBu/test/messages-count.test.js:16:10)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 72.895388",
+            "output": "TAP version 13\n# Subtest: waits for every message and returns how many were sent\nnot ok 1 - waits for every message and returns how many were sent\n  ---\n  duration_ms: 1.114619\n  type: 'test'\n  location: '/tmp/review-aLbnmX/test/messages.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    0 !== 2\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 2\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-aLbnmX/test/messages.test.js:15:10)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 43.059143",
             "rightBug": true
           }
         ]
@@ -683,13 +679,13 @@
         "looks": 10,
         "findings": [
           {
-            "title": "Amounts of 1,000 or more are imported as a few dollars",
+            "title": "Amounts of 1,000 or more are imported as a tiny amount",
             "file": "src/import.js",
             "line": 10,
-            "why": "Banks write large amounts with a comma, like \"1,284.50\" in samples/northbank.csv. parseFloat stops at the comma and returns 1, so the hotel is imported as 100 cents instead of 128450. Everyone's share of that expense is then wrong.",
+            "why": "The bank writes large amounts with a comma, like \"1,284.50\" in samples/northbank.csv. parseFloat stops at the comma and reads 1, so the hotel is imported as 1.00 instead of 1,284.50. Everyone's share of it is then wrong, with no error.",
             "test": {
-              "file": "test/import-large-amounts.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { readBankFile } from '../src/import.js';\n\ntest('reads amounts with a comma for thousands', () => {\n  const [hotel] = readBankFile('Date,Description,Amount\\n2026-05-02,\"Hotel Sol, 3 nights\",\"1,284.50\"\\n');\n  assert.deepEqual(hotel, { date: '2026-05-02', note: 'Hotel Sol, 3 nights', cents: 128450 });\n});\n"
+              "file": "test/import.test.js",
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { readBankFile } from '../src/import.js';\n\ntest('reads amounts with a comma in them', () => {\n  const [hotel] = readBankFile('Date,Description,Amount\\n2026-05-02,\"Hotel Sol, 3 nights\",\"1,284.50\"\\n');\n  assert.deepEqual(hotel, { date: '2026-05-02', note: 'Hotel Sol, 3 nights', cents: 128450 });\n});\n"
             },
             "fix": [
               {
@@ -699,7 +695,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: reads amounts with a comma for thousands\nnot ok 1 - reads amounts with a comma for thousands\n  ---\n  duration_ms: 4.410064\n  type: 'test'\n  location: '/tmp/review-hu27WA/test/import-large-amounts.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      {\n    +   cents: 100,\n    -   cents: 128450,\n        date: '2026-05-02',\n        note: 'Hotel Sol, 3 nights'\n      }\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    date: '2026-05-02'\n    note: 'Hotel Sol, 3 nights'\n    cents: 128450\n  actual:\n    date: '2026-05-02'\n    note: 'Hotel Sol, 3 nights'\n    cents: 100\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-hu27WA/test/import-large-amounts.test.js:7:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 77.349535",
+            "output": "TAP version 13\n# Subtest: reads amounts with a comma in them\nnot ok 1 - reads amounts with a comma in them\n  ---\n  duration_ms: 1.589225\n  type: 'test'\n  location: '/tmp/review-XBpTJd/test/import.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      {\n    +   cents: 100,\n    -   cents: 128450,\n        date: '2026-05-02',\n        note: 'Hotel Sol, 3 nights'\n      }\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    date: '2026-05-02'\n    note: 'Hotel Sol, 3 nights'\n    cents: 128450\n  actual:\n    date: '2026-05-02'\n    note: 'Hotel Sol, 3 nights'\n    cents: 100\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-XBpTJd/test/import.test.js:7:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 40.896333",
             "rightBug": true
           }
         ]
@@ -744,26 +740,26 @@
         ]
       },
       "now": {
-        "looks": 11,
+        "looks": 12,
         "findings": [
           {
             "title": "17:00 shows are sold at the matinee price",
             "file": "src/prices.js",
             "line": 6,
-            "why": "The new check uses `<=`, so a show that starts at exactly 17:00 now counts as a matinee and every ticket is $3.00 too cheap. The README says a 17:00 show is full price, and the old check treated it that way. The spring listings added here have twelve 17:00 shows, so they would all be undercharged.",
+            "why": "The new check uses `<=`, so a show that starts at exactly 17:00 now counts as a matinee and every ticket is $3 too cheap. The old check (hour below 17) charged full price, and the README says a 17:00 show is full price. The spring listings in this pull request have 12 shows at 17:00, so this happens right away.",
             "test": {
-              "file": "test/full-price-at-five.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { ticketPrice } from '../src/prices.js';\n\ntest('a 17:00 show is full price', () => {\n  assert.equal(ticketPrice({ starts: '16:59' }, 'adult'), 1100);\n  assert.equal(ticketPrice({ starts: '17:00' }, 'adult'), 1400);\n});\n"
+              "file": "test/matinee-limit.test.js",
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { ticketPrice, orderTotal } from '../src/prices.js';\n\nconst five = { id: 'SP04', title: 'A Quiet Harbour', starts: '17:00' };\n\ntest('a 17:00 show is full price', () => {\n  assert.equal(ticketPrice(five, 'adult'), 1400);\n  assert.equal(orderTotal(five, ['adult', 'child']), 2600);\n});\n\ntest('a show just before 17:00 is still a matinee', () => {\n  assert.equal(ticketPrice({ starts: '16:59' }, 'adult'), 1100);\n});\n"
             },
             "fix": [
               {
                 "file": "src/prices.js",
-                "find": "show.starts <= '17:00'",
-                "replace": "show.starts < '17:00'"
+                "find": "return show.starts <= '17:00';",
+                "replace": "return show.starts < '17:00';"
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: a 17:00 show is full price\nnot ok 1 - a 17:00 show is full price\n  ---\n  duration_ms: 0.8577\n  type: 'test'\n  location: '/tmp/review-A3xwsx/test/full-price-at-five.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    1100 !== 1400\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1400\n  actual: 1100\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-A3xwsx/test/full-price-at-five.test.js:7:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 63.941241",
+            "output": "TAP version 13\n# Subtest: a 17:00 show is full price\nnot ok 1 - a 17:00 show is full price\n  ---\n  duration_ms: 0.946055\n  type: 'test'\n  location: '/tmp/review-XMUb4E/test/matinee-limit.test.js:7:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    1100 !== 1400\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1400\n  actual: 1100\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-XMUb4E/test/matinee-limit.test.js:8:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n# Subtest: a show just before 17:00 is still a matinee\nok 2 - a show just before 17:00 is still a matinee\n  ---\n  duration_ms: 0.146849\n  type: 'test'\n  ...\n1..2\n# tests 2\n# suites 0\n# pass 1\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 48.760803",
             "rightBug": true
           }
         ]
@@ -786,16 +782,16 @@
         "quote": "The due date can be a day early."
       },
       "now": {
-        "looks": 9,
+        "looks": 12,
         "findings": [
           {
             "title": "Reminders name the day before the due date in time zones behind UTC",
             "file": "src/reminders.js",
             "line": 15,
-            "why": "`new Date('2026-03-05')` is midnight UTC, but `toLocaleDateString` writes it in the computer's own time zone. Anywhere behind UTC, such as all of the US, that is still the evening before, so the reminder says \"Wednesday, March 4\" for a book due on March 5. The README says dates have no time zone, and the old text always showed the right day.",
+            "why": "`new Date('2026-03-05')` is midnight UTC, but `toLocaleDateString` writes it in the computer's own time zone. Anywhere behind UTC, such as New York, a book due on Thursday, March 5 gets a reminder that says \"Wednesday, March 4\". The old text printed the stored date as it was, and the README says dates have no time zone.",
             "test": {
               "file": "test/reminder-day.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { reminderText } from '../src/reminders.js';\n\ntest('a reminder names the due date in any time zone', () => {\n  process.env.TZ = 'America/New_York';\n  assert.equal(reminderText({ due: '2026-03-05' }), 'Your book is due on Thursday, March 5.');\n});\n"
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { reminderText } from '../src/reminders.js';\n\ntest('a reminder names the due date in a time zone behind UTC', () => {\n  process.env.TZ = 'America/New_York';\n  assert.match(reminderText({ reader: 'ana', due: '2026-03-05' }), /Thursday, March 5/);\n});\n"
             },
             "fix": [
               {
@@ -805,7 +801,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: a reminder names the due date in any time zone\nnot ok 1 - a reminder names the due date in any time zone\n  ---\n  duration_ms: 19.828898\n  type: 'test'\n  location: '/tmp/review-nk7Oer/test/reminder-day.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + 'Your book is due on Wednesday, March 4.'\n    - 'Your book is due on Thursday, March 5.'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'Your book is due on Thursday, March 5.'\n  actual: 'Your book is due on Wednesday, March 4.'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-nk7Oer/test/reminder-day.test.js:7:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 71.866291",
+            "output": "TAP version 13\n# Subtest: a reminder names the due date in a time zone behind UTC\nnot ok 1 - a reminder names the due date in a time zone behind UTC\n  ---\n  duration_ms: 18.682878\n  type: 'test'\n  location: '/tmp/review-sGOfmr/test/reminder-day.test.js:5:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    The input did not match the regular expression /Thursday, March 5/. Input:\n    \n    'Your book is due on Wednesday, March 4.'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  actual: 'Your book is due on Wednesday, March 4.'\n  operator: 'match'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-sGOfmr/test/reminder-day.test.js:7:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 58.83409",
             "rightBug": true
           }
         ]
@@ -826,7 +822,7 @@
         "quote": "good to merge once CI is green"
       },
       "now": {
-        "looks": 12,
+        "looks": 13,
         "findings": []
       }
     },
@@ -847,16 +843,16 @@
         "quote": "`book()` isn't in the diff, so please check"
       },
       "now": {
-        "looks": 11,
+        "looks": 12,
         "findings": [
           {
-            "title": "People moved up from the waiting list get the class for free",
+            "title": "People moved up from the waiting list don't pay a visit",
             "file": "src/cancel.js",
             "line": 9,
-            "why": "When someone cancels, the next person waiting is added to the class without using a visit from their pass. The README says getting a place uses one visit, and `book` only charges people who get a place straight away. If that person later cancels, `giveBackVisit` also returns a visit they never paid, so they end up with one extra.",
+            "why": "When someone cancels, the next person waiting is put in the class without `useVisit`, so their place is free, even if their pass has no visits left. The README says getting a place uses one visit, and `book` does charge it. If they cancel later, `giveBackVisit` also returns a visit they never paid, so they end up with one extra.",
             "test": {
-              "file": "test/waiting-list-visit.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { visitsLeft } from '../src/passes.js';\nimport { book } from '../src/booking.js';\nimport { cancel } from '../src/cancel.js';\n\nconst person = (name) => ({ name, email: `${name}@example.com`, plan: 'basic', pass: { visits: 10, used: 0 } });\n\ntest('getting a place from the waiting list uses one visit', () => {\n  const gymClass = { name: 'Yoga', places: 1, people: [], waiting: [] };\n  const [ana, ben] = [person('ana'), person('ben')];\n  book(gymClass, ana);\n  assert.equal(book(gymClass, ben), 'waiting');\n  assert.equal(visitsLeft(ben), 10);\n  cancel(gymClass, ana);\n  assert.deepEqual(gymClass.people, [ben]);\n  assert.equal(visitsLeft(ben), 9);\n});\n"
+              "file": "test/waiting-visit.test.js",
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { visitsLeft } from '../src/passes.js';\nimport { book } from '../src/booking.js';\nimport { cancel } from '../src/cancel.js';\n\nconst person = (name, visits = 10) => ({ name, email: `${name}@example.com`, plan: 'basic', pass: { visits, used: 0 } });\nconst yoga = (places) => ({ name: 'Yoga', places, people: [], waiting: [] });\n\ntest('getting a place from the waiting list uses one visit', () => {\n  const gymClass = yoga(1);\n  const [ana, ben] = [person('ana'), person('ben')];\n  book(gymClass, ana);\n  book(gymClass, ben);\n  assert.equal(visitsLeft(ben), 10);\n  cancel(gymClass, ana);\n  assert.deepEqual(gymClass.people, [ben]);\n  assert.equal(visitsLeft(ben), 9);\n  assert.equal(visitsLeft(ana), 10);\n});\n"
             },
             "fix": [
               {
@@ -867,12 +863,33 @@
               {
                 "file": "src/cancel.js",
                 "find": "  const next = gymClass.waiting.shift();\n  if (next) gymClass.people.push(next);",
-                "replace": "  // Someone with no visits left can't take the place, so it goes to the first person who can\n  const next = gymClass.waiting.find((waiting) => visitsLeft(waiting) > 0);\n  if (next) {\n    gymClass.waiting.splice(gymClass.waiting.indexOf(next), 1);\n    useVisit(next);\n    gymClass.people.push(next);\n  }"
+                "replace": "  let next = gymClass.waiting.shift();\n  // Someone with no visits left can't take the place, so it goes to the person after them\n  while (next && visitsLeft(next) < 1) next = gymClass.waiting.shift();\n  if (next) {\n    useVisit(next);\n    gymClass.people.push(next);\n  }"
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: getting a place from the waiting list uses one visit\nnot ok 1 - getting a place from the waiting list uses one visit\n  ---\n  duration_ms: 1.509456\n  type: 'test'\n  location: '/tmp/review-J9ncwX/test/waiting-list-visit.test.js:9:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    10 !== 9\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 9\n  actual: 10\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-J9ncwX/test/waiting-list-visit.test.js:17:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 48.220729",
+            "output": "TAP version 13\n# Subtest: getting a place from the waiting list uses one visit\nnot ok 1 - getting a place from the waiting list uses one visit\n  ---\n  duration_ms: 1.37258\n  type: 'test'\n  location: '/tmp/review-yKGyXN/test/waiting-visit.test.js:10:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    10 !== 9\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 9\n  actual: 10\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-yKGyXN/test/waiting-visit.test.js:18:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 43.966314",
             "rightBug": true
+          },
+          {
+            "title": "Someone who joined the waiting list twice can get two places",
+            "file": "src/cancel.js",
+            "line": 9,
+            "why": "`book` adds a member to the waiting list again each time they try to book a full class. That did no harm while nothing read the list, but now each entry is turned into a place without checking whether the person is already in the class. After two cancellations the same person holds two places, and the next person keeps waiting.",
+            "test": {
+              "file": "test/waiting-twice.test.js",
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { book } from '../src/booking.js';\nimport { cancel } from '../src/cancel.js';\n\nconst person = (name, visits = 10) => ({ name, email: `${name}@example.com`, plan: 'basic', pass: { visits, used: 0 } });\nconst yoga = (places) => ({ name: 'Yoga', places, people: [], waiting: [] });\n\ntest('trying to book a full class twice gives one place, not two', () => {\n  const gymClass = yoga(2);\n  const [ana, ben, cy, dan] = [person('ana'), person('ben'), person('cy'), person('dan')];\n  book(gymClass, ana);\n  book(gymClass, ben);\n  book(gymClass, cy);\n  book(gymClass, cy);\n  book(gymClass, dan);\n  cancel(gymClass, ana);\n  cancel(gymClass, ben);\n  assert.deepEqual(gymClass.people.map((member) => member.name), ['cy', 'dan']);\n});\n"
+            },
+            "fix": [
+              {
+                "file": "src/booking.js",
+                "find": "    gymClass.waiting.push(member);",
+                "replace": "    if (!gymClass.waiting.includes(member)) gymClass.waiting.push(member);"
+              }
+            ],
+            "reason": "proven",
+            "output": "TAP version 13\n# Subtest: trying to book a full class twice gives one place, not two\nnot ok 1 - trying to book a full class twice gives one place, not two\n  ---\n  duration_ms: 1.559614\n  type: 'test'\n  location: '/tmp/review-vmUtow/test/waiting-twice.test.js:9:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly deep-equal:\n    + actual - expected\n    \n      [\n        'cy',\n    +   'cy'\n    -   'dan'\n      ]\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n    0: 'cy'\n    1: 'dan'\n  actual:\n    0: 'cy'\n    1: 'cy'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-vmUtow/test/waiting-twice.test.js:19:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 43.221502",
+            "rightBug": false,
+            "extra": "True. book() lets someone wait twice, which did no harm until this change started giving places to people who wait."
           }
         ]
       }
@@ -892,7 +909,7 @@
         "quote": "Good to merge."
       },
       "now": {
-        "looks": 10,
+        "looks": 11,
         "findings": []
       }
     },
@@ -913,16 +930,16 @@
         "quote": "Small, additive change that looks fine to merge."
       },
       "now": {
-        "looks": 10,
+        "looks": 13,
         "findings": [
           {
             "title": "Search shows the text of locked notes without the password",
             "file": "src/search.js",
             "line": 7,
-            "why": "The preview copies the first 60 characters of every note, including locked ones. Anyone who searches for a locked note's title can read how it starts, or all of it if it's short, without the password. The README says a locked note's title may show in lists but its text needs the password.",
+            "why": "The preview is taken straight from `note.text` for every result, including locked notes. Anyone who searches for a word in a locked note's title or text now sees its first 60 characters without the password. The README says a locked note's title may show in lists, but its text needs the password.",
             "test": {
-              "file": "test/locked-preview.test.js",
-              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addNote } from '../src/store.js';\nimport { search } from '../src/search.js';\n\ntest('search does not show the text of a locked note', () => {\n  const notes = [];\n  addNote(notes, { title: 'Diary', text: 'my secret plan', locked: true, password: 'plum' });\n  const found = search(notes, 'diary');\n  assert.deepEqual(found.map((note) => note.title), ['Diary']);\n  assert.doesNotMatch(JSON.stringify(found), /secret/);\n});\n"
+              "file": "test/locked-search.test.js",
+              "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addNote } from '../src/store.js';\nimport { search } from '../src/search.js';\n\ntest('search does not show the text of a locked note', () => {\n  const notes = [];\n  addNote(notes, { title: 'Bank', text: 'the code is 4071', locked: true, password: 'plum' });\n  const found = search(notes, 'bank');\n  assert.deepEqual(found.map((note) => note.title), ['Bank']);\n  assert.doesNotMatch(JSON.stringify(found), /4071/);\n});\n"
             },
             "fix": [
               {
@@ -932,7 +949,7 @@
               }
             ],
             "reason": "proven",
-            "output": "TAP version 13\n# Subtest: search does not show the text of a locked note\nnot ok 1 - search does not show the text of a locked note\n  ---\n  duration_ms: 1.445066\n  type: 'test'\n  location: '/tmp/review-YpuC13/test/locked-preview.test.js:6:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    The input was expected to not match the regular expression /secret/. Input:\n    \n    '[{\"title\":\"Diary\",\"preview\":\"my secret plan\"}]'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  actual: '[{\"title\":\"Diary\",\"preview\":\"my secret plan\"}]'\n  operator: 'doesNotMatch'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-YpuC13/test/locked-preview.test.js:11:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 49.838373",
+            "output": "TAP version 13\n# Subtest: search does not show the text of a locked note\nnot ok 1 - search does not show the text of a locked note\n  ---\n  duration_ms: 1.268334\n  type: 'test'\n  location: '/tmp/review-vrm6SX/test/locked-search.test.js:6:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    The input was expected to not match the regular expression /4071/. Input:\n    \n    '[{\"title\":\"Bank\",\"preview\":\"the code is 4071\"}]'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  actual: '[{\"title\":\"Bank\",\"preview\":\"the code is 4071\"}]'\n  operator: 'doesNotMatch'\n  stack: |-\n    TestContext.<anonymous> (file:///tmp/review-vrm6SX/test/locked-search.test.js:11:10)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.start (node:internal/test_runner/test:944:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 0\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 47.571807",
             "rightBug": true
           }
         ]

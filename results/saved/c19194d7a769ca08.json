@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "The gate code uses the wrong seat when seats are picked out of order",
+      "file": "src/receipt.js",
+      "line": 10,
+      "why": "`sort` changes `order.seats` itself, not a copy. `placeOrder` makes the receipt first and the gate code second, so `gateCode` then reads the lowest seat instead of the first one picked. Someone who picks C4 and then B2 gets the code S1-B2, but the README says the lead seat, C4, opens the gate.",
+      "test": {
+        "file": "test/lead-seat.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { hold } from '../src/holds.js';\nimport { placeOrder } from '../src/orders.js';\n\nconst evening = { id: 'S1', title: 'Paper Moon', starts: '19:30' };\n\ntest('the gate opens with the first seat picked, whatever order the receipt uses', () => {\n  const holds = new Map();\n  hold(holds, 'C4', 'ana', 0);\n  hold(holds, 'B2', 'ana', 0);\n  const { order, receipt, gateCode } = placeOrder({\n    holds,\n    show: evening,\n    seats: ['C4', 'B2'],\n    types: ['adult', 'adult'],\n    who: 'ana',\n    now: 1000,\n  });\n  assert.match(receipt, /Seats B2, C4/);\n  assert.equal(gateCode, 'S1-C4');\n  assert.equal(order.seats[0], 'C4');\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/receipt.js",
+          "find": "order.seats.sort(bySeat)",
+          "replace": "[...order.seats].sort(bySeat)"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "saved": "answer saved from the exam"
+}

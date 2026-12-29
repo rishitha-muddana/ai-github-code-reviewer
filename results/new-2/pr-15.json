@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "Heavy parcels are quoted far too low, because kilos are used as grams",
+      "file": "src/quote.js",
+      "line": 14,
+      "why": "The form's weight is in kilos (src/form.js), but quoteFromForm passes it to quote as grams without converting it. A 3 kg parcel is treated as 3 grams, so its weight is ignored and only its size counts. A 3 kg box of 10 x 10 x 10 cm shows $6.20 instead of $8.60.",
+      "test": {
+        "file": "test/quote-form.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { quoteFromForm } from '../src/quote.js';\n\ntest('the weight on the form is in kilos', () => {\n  assert.equal(quoteFromForm({ weight: '3', length: '10', width: '10', height: '10' }), 860);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/quote.js",
+          "find": "grams: weight,",
+          "replace": "grams: weight * 1000,"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 10
+}

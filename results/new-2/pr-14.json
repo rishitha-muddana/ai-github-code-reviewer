@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "The paused person loses their place, and the person who got the book stays in the queue",
+      "file": "src/queue.js",
+      "line": 8,
+      "why": "nextReader picks the first person who isn't paused, but then always removes whoever is at the front. When the front person is paused, they are dropped from the queue, and the person who just got the book is still in it and gets it again next time. If everyone is paused, nobody gets the book but the front person is still removed.",
+      "test": {
+        "file": "test/queue-pause.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { join, nextReader, pause } from '../src/queue.js';\n\ntest('the person who gets the book leaves the queue, and the paused person stays', () => {\n  const book = { queue: [] };\n  join(book, 'ana');\n  join(book, 'ben');\n  join(book, 'cy');\n  pause(book, 'ana');\n  assert.equal(nextReader(book), 'ben');\n  assert.deepEqual(book.queue.map((waiting) => waiting.reader), ['ana', 'cy']);\n  assert.equal(nextReader(book), 'cy');\n});\n\ntest('nobody loses their place when everyone is paused', () => {\n  const book = { queue: [] };\n  join(book, 'ana');\n  pause(book, 'ana');\n  assert.equal(nextReader(book), null);\n  assert.deepEqual(book.queue.map((waiting) => waiting.reader), ['ana']);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/queue.js",
+          "find": "  book.queue.shift();",
+          "replace": "  if (next) book.queue.splice(book.queue.indexOf(next), 1);"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 9
+}

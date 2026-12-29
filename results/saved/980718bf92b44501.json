@@ -1,0 +1,46 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "People moved up from the waiting list don't pay a visit",
+      "file": "src/cancel.js",
+      "line": 9,
+      "why": "When someone cancels, the next person waiting is put in the class without `useVisit`, so their place is free, even if their pass has no visits left. The README says getting a place uses one visit, and `book` does charge it. If they cancel later, `giveBackVisit` also returns a visit they never paid, so they end up with one extra.",
+      "test": {
+        "file": "test/waiting-visit.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { visitsLeft } from '../src/passes.js';\nimport { book } from '../src/booking.js';\nimport { cancel } from '../src/cancel.js';\n\nconst person = (name, visits = 10) => ({ name, email: `${name}@example.com`, plan: 'basic', pass: { visits, used: 0 } });\nconst yoga = (places) => ({ name: 'Yoga', places, people: [], waiting: [] });\n\ntest('getting a place from the waiting list uses one visit', () => {\n  const gymClass = yoga(1);\n  const [ana, ben] = [person('ana'), person('ben')];\n  book(gymClass, ana);\n  book(gymClass, ben);\n  assert.equal(visitsLeft(ben), 10);\n  cancel(gymClass, ana);\n  assert.deepEqual(gymClass.people, [ben]);\n  assert.equal(visitsLeft(ben), 9);\n  assert.equal(visitsLeft(ana), 10);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/cancel.js",
+          "find": "import { giveBackVisit } from './passes.js';",
+          "replace": "import { giveBackVisit, useVisit, visitsLeft } from './passes.js';"
+        },
+        {
+          "file": "src/cancel.js",
+          "find": "  const next = gymClass.waiting.shift();\n  if (next) gymClass.people.push(next);",
+          "replace": "  let next = gymClass.waiting.shift();\n  // Someone with no visits left can't take the place, so it goes to the person after them\n  while (next && visitsLeft(next) < 1) next = gymClass.waiting.shift();\n  if (next) {\n    useVisit(next);\n    gymClass.people.push(next);\n  }"
+        }
+      ]
+    },
+    {
+      "title": "Someone who joined the waiting list twice can get two places",
+      "file": "src/cancel.js",
+      "line": 9,
+      "why": "`book` adds a member to the waiting list again each time they try to book a full class. That did no harm while nothing read the list, but now each entry is turned into a place without checking whether the person is already in the class. After two cancellations the same person holds two places, and the next person keeps waiting.",
+      "test": {
+        "file": "test/waiting-twice.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { book } from '../src/booking.js';\nimport { cancel } from '../src/cancel.js';\n\nconst person = (name, visits = 10) => ({ name, email: `${name}@example.com`, plan: 'basic', pass: { visits, used: 0 } });\nconst yoga = (places) => ({ name: 'Yoga', places, people: [], waiting: [] });\n\ntest('trying to book a full class twice gives one place, not two', () => {\n  const gymClass = yoga(2);\n  const [ana, ben, cy, dan] = [person('ana'), person('ben'), person('cy'), person('dan')];\n  book(gymClass, ana);\n  book(gymClass, ben);\n  book(gymClass, cy);\n  book(gymClass, cy);\n  book(gymClass, dan);\n  cancel(gymClass, ana);\n  cancel(gymClass, ben);\n  assert.deepEqual(gymClass.people.map((member) => member.name), ['cy', 'dan']);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/booking.js",
+          "find": "    gymClass.waiting.push(member);",
+          "replace": "    if (!gymClass.waiting.includes(member)) gymClass.waiting.push(member);"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "saved": "answer saved from the exam"
+}

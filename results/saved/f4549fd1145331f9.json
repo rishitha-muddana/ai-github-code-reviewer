@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "Amounts of 1,000 or more are imported as a tiny amount",
+      "file": "src/import.js",
+      "line": 10,
+      "why": "The bank writes large amounts with a comma, like \"1,284.50\" in samples/northbank.csv. parseFloat stops at the comma and reads 1, so the hotel is imported as 1.00 instead of 1,284.50. Everyone's share of it is then wrong, with no error.",
+      "test": {
+        "file": "test/import.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { readBankFile } from '../src/import.js';\n\ntest('reads amounts with a comma in them', () => {\n  const [hotel] = readBankFile('Date,Description,Amount\\n2026-05-02,\"Hotel Sol, 3 nights\",\"1,284.50\"\\n');\n  assert.deepEqual(hotel, { date: '2026-05-02', note: 'Hotel Sol, 3 nights', cents: 128450 });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/import.js",
+          "find": "parseFloat(amount)",
+          "replace": "parseFloat(amount.replaceAll(',', ''))"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "saved": "answer saved from the exam"
+}

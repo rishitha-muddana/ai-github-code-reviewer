@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "tellClass always says 0 messages were sent, and finishes before they are",
+      "file": "src/messages.js",
+      "line": 8,
+      "why": "forEach doesn't wait for the async function it is given, so tellClass returns while every message is still being sent. The count is still 0 at that point, so the front desk always sees 0. The old loop waited for each message, so a failed one also reached the caller; now that error is never caught.",
+      "test": {
+        "file": "test/messages.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { tellClass } from '../src/messages.js';\n\ntest('waits for every message and returns how many were sent', async () => {\n  const delivered = [];\n  const mailer = {\n    send: async (message) => {\n      await new Promise((resolve) => setTimeout(resolve, 5));\n      delivered.push(message.to);\n    },\n  };\n  const gymClass = { people: [{ email: 'ana@example.com' }, { email: 'ben@example.com' }] };\n  const count = await tellClass(mailer, gymClass, 'Moved to room 2');\n  assert.equal(count, 2);\n  assert.equal(delivered.length, 2);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/messages.js",
+          "find": "  gymClass.people.forEach(async (member) => {\n    await send(mailer, member, text);\n    sent += 1;\n  });",
+          "replace": "  await Promise.all(gymClass.people.map(async (member) => {\n    await send(mailer, member, text);\n    sent += 1;\n  }));"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 10
+}

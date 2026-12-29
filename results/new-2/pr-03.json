@@ -1,0 +1,29 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "The parcel list crashes on any parcel that isn't delivered yet",
+      "file": "src/tracking.js",
+      "line": 12,
+      "why": "summary now calls deliveredAt for every parcel. When a parcel has no delivered event, find returns undefined and reading .at throws a TypeError. Parcels that are waiting or on their way used to show their status and now throw an error.",
+      "test": {
+        "file": "test/summary.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addEvent, summary } from '../src/tracking.js';\n\ntest('a parcel that is not delivered yet still shows in the list', () => {\n  const parcel = { code: 'P-3', events: [] };\n  assert.match(summary(parcel), /^P-3: waiting/);\n  addEvent(parcel, 'collected', '2026-03-01T09:00Z');\n  assert.match(summary(parcel), /^P-3: collected/);\n  assert.doesNotMatch(summary(parcel), /undefined|null/);\n});\n\ntest('a delivered parcel shows when it was delivered', () => {\n  const parcel = { code: 'P-4', events: [] };\n  addEvent(parcel, 'collected', '2026-03-01T09:00Z');\n  addEvent(parcel, 'delivered', '2026-03-02T09:00Z');\n  assert.match(summary(parcel), /^P-4: delivered.*2026-03-02T09:00Z/);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/tracking.js",
+          "find": "parcel.events.find((event) => event.type === 'delivered').at",
+          "replace": "parcel.events.find((event) => event.type === 'delivered')?.at"
+        },
+        {
+          "file": "src/tracking.js",
+          "find": "`${parcel.code}: ${status(parcel)} ${deliveredAt(parcel)}`",
+          "replace": "[`${parcel.code}: ${status(parcel)}`, deliveredAt(parcel)].filter(Boolean).join(' ')"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 12
+}

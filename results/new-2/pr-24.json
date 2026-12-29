@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "Search shows the text of locked notes without the password",
+      "file": "src/search.js",
+      "line": 7,
+      "why": "The preview is taken straight from `note.text` for every result, including locked notes. Anyone who searches for a word in a locked note's title or text now sees its first 60 characters without the password. The README says a locked note's title may show in lists, but its text needs the password.",
+      "test": {
+        "file": "test/locked-search.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { addNote } from '../src/store.js';\nimport { search } from '../src/search.js';\n\ntest('search does not show the text of a locked note', () => {\n  const notes = [];\n  addNote(notes, { title: 'Bank', text: 'the code is 4071', locked: true, password: 'plum' });\n  const found = search(notes, 'bank');\n  assert.deepEqual(found.map((note) => note.title), ['Bank']);\n  assert.doesNotMatch(JSON.stringify(found), /4071/);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/search.js",
+          "find": "preview: note.text.slice(0, 60)",
+          "replace": "preview: note.locked ? '' : note.text.slice(0, 60)"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 13
+}

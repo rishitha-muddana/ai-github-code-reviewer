@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "17:00 shows are sold at the matinee price",
+      "file": "src/prices.js",
+      "line": 6,
+      "why": "The new check uses `<=`, so a show that starts at exactly 17:00 now counts as a matinee and every ticket is $3 too cheap. The old check (hour below 17) charged full price, and the README says a 17:00 show is full price. The spring listings in this pull request have 12 shows at 17:00, so this happens right away.",
+      "test": {
+        "file": "test/matinee-limit.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { ticketPrice, orderTotal } from '../src/prices.js';\n\nconst five = { id: 'SP04', title: 'A Quiet Harbour', starts: '17:00' };\n\ntest('a 17:00 show is full price', () => {\n  assert.equal(ticketPrice(five, 'adult'), 1400);\n  assert.equal(orderTotal(five, ['adult', 'child']), 2600);\n});\n\ntest('a show just before 17:00 is still a matinee', () => {\n  assert.equal(ticketPrice({ starts: '16:59' }, 'adult'), 1100);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/prices.js",
+          "find": "return show.starts <= '17:00';",
+          "replace": "return show.starts < '17:00';"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 12
+}

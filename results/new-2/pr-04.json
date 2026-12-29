@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "New members are charged for one day too few",
+      "file": "src/billing.js",
+      "line": 10,
+      "why": "The price should count the day someone joins, but days - day leaves that day out. Someone who joins the basic plan on 1 June pays $29 instead of the full $30. Someone who joins on the last day of the month pays nothing.",
+      "test": {
+        "file": "test/first-month.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { firstMonthPrice } from '../src/billing.js';\n\nconst ana = { name: 'ana', plan: 'basic' };\n\ntest('joining on the 1st costs the full price', () => {\n  assert.equal(firstMonthPrice(ana, '2026-06-01'), 3000);\n});\n\ntest('the day someone joins is counted', () => {\n  assert.equal(firstMonthPrice(ana, '2026-06-16'), 1500);\n  assert.equal(firstMonthPrice(ana, '2026-06-30'), 100);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/billing.js",
+          "find": "(days - day)",
+          "replace": "(days - day + 1)"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 11
+}

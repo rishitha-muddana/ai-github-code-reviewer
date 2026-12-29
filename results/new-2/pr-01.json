@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "The payment timer shows 600000:00 instead of 10:00",
+      "file": "src/countdown.js",
+      "line": 5,
+      "why": "HOLD_LENGTH is now in milliseconds, but timeLeft still multiplies it by 60,000 as if it were minutes. Everyone on the payment page sees a timer that starts at 600000:00. The seat is released after 10 minutes while the timer still shows plenty of time.",
+      "test": {
+        "file": "test/countdown.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { timeLeft } from '../src/countdown.js';\n\ntest('the payment timer counts down from 10 minutes', () => {\n  const held = { who: 'ana', since: 0 };\n  assert.equal(timeLeft(held, 0), '10:00');\n  assert.equal(timeLeft(held, 9 * 60_000 + 30_000), '0:30');\n  assert.equal(timeLeft(held, 10 * 60_000), '0:00');\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/countdown.js",
+          "find": "HOLD_LENGTH * 60_000",
+          "replace": "HOLD_LENGTH"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 11
+}

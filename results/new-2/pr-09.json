@@ -1,0 +1,24 @@
+{
+  "model": "Claude Opus 5.6",
+  "findings": [
+    {
+      "title": "Domestic parcels outside the EU are told they need a customs form",
+      "file": "src/customs.js",
+      "line": 4,
+      "why": "The function only checks whether both countries are in the EU, and never whether they are the same country. A parcel sent within the US, the UK, Switzerland or Norway therefore returns true. The description says domestic parcels don't need a form.",
+      "test": {
+        "file": "test/customs.test.js",
+        "code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { needsCustomsForm } from '../src/customs.js';\n\ntest('domestic parcels never need a customs form', () => {\n  assert.equal(needsCustomsForm('FR', 'FR'), false);\n  assert.equal(needsCustomsForm('US', 'US'), false);\n  assert.equal(needsCustomsForm('GB', 'GB'), false);\n});\n\ntest('parcels between two countries outside the EU need a customs form', () => {\n  assert.equal(needsCustomsForm('GB', 'US'), true);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/customs.js",
+          "find": "return !(countries[from].eu && countries[to].eu);",
+          "replace": "return from !== to && !(countries[from].eu && countries[to].eu);"
+        }
+      ]
+    }
+  ],
+  "notRead": [],
+  "looks": 16
+}
