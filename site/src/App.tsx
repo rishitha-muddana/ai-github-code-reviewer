@@ -111,7 +111,7 @@ export function App() {
             <p className="which">A pull request for a cinema: <b>{first.title}</b></p>
             <Proof change={first} finding={first.finding!} />
           </div>
-          <p className="aside">That button runs real code in your browser. On GitHub, the same thing happens every time someone comments <code>/review</code>.</p>
+          <p className="aside">That button runs real code in your browser. On GitHub, the same thing happens when someone comments <code>/review</code>. <a href={`${CODE}/pull/3`}>See it on a real pull request</a>, where it found this bug and crossed it off once the fix was in.</p>
         </div>
       </header>
 
@@ -166,6 +166,7 @@ export function App() {
             <li>Every finding in the exam was right the first time, so the proof step never had to reject one. The gain there came from reading the whole project.</li>
             <li>The exam projects are tiny, and I wrote the bugs with Claude’s help. Claude also played both reviewers, in separate sessions that never saw the answers.</li>
             <li>I tested one AI, Claude Opus 5.6. January’s version was built for a smaller, older one, so it probably did worse back then.</li>
+            <li>I haven’t run it with a live OpenAI key yet. That part is tested against a stand-in, and the pull request above used an answer saved from the exam.</li>
             <li>A proven bug can still be a wrong guess about what the author wanted. A person should always decide.</li>
           </ul>
         </section>
