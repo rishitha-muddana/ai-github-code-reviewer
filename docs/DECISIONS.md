@@ -8,6 +8,8 @@ Each choice, what it's for and what it costs.
 
 **The cost:** Some real bugs can't be shown in a short test. When I tried it on real projects, asking for proof made the AI leave those out. So now it can report them without a test, and they're listed as not proven.
 
+A test can also pick a bad example. In one of my own apps, two tests for a real bug were turned down before the third one proved it.
+
 ## A failing test isn't enough
 
 A test can fail because of a typo. So the same test also has to pass with the suggested fix, and only the fix is different between the two runs.
@@ -54,10 +56,10 @@ The answers from the exam are saved in `results/saved`. When a pull request has 
 
 ## A live demo without a server
 
-The demo runs each test in your browser, on the same files. One of the 18 needs Node.js for time zones, so it shows a saved result, and says so.
+The demo runs each test in your browser, on the same files. For my own apps, that's the real code from just before each fix. One of the 18 tests in the exam needs Node.js for time zones, so it shows a saved result, and says so.
 
 ## What I'd do next
 
 1. Run it with a live OpenAI key and measure the cost of a review.
-2. Test the proof step on a real project, where setting up and running tests is harder.
+2. When a test is turned down, tell the AI why and let it try again. That's how the $233 bug in my own app got proven.
 3. Try pull requests from forks, and projects that don't use JavaScript.

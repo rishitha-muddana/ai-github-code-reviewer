@@ -14,26 +14,48 @@
 <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white">
 <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-5122CC">
 
-<a href="https://rishitha-muddana.github.io/ai-github-code-reviewer/"><img src="docs/images/demo.gif" width="860" alt="The reviewer says a cinema's gate code uses the wrong seat. Its test fails on the pull request, expecting S1-C4 and getting S1-B2. With the suggested fix, the same test passes."></a>
+<a href="https://rishitha-muddana.github.io/ai-github-code-reviewer/"><img src="docs/images/demo.gif" width="860" alt="The reviewer says that Agenda, a bakery app, can take a payment and never make the order. Its test fails before the fix, expecting delivered and getting booked. After the fix, the same test passes."></a>
 
 </div>
 
-AI reviewers are quick to say "this could break". Someone then has to find out if it's true.
+I build a lot of apps on my own, and nobody else checks my code. An AI can, but AI reviewers are quick to say "this could break", and then someone has to find out if it's true.
 
-This one does that part too. Comment `/review` on a pull request, and for each bug it finds, it writes a test that should fail because of the bug and a fix that should make the test pass. Then both really run. Anything it can't prove is marked as not proven.
+This one does that part too. For each bug it finds, it writes a test that should fail because of the bug and a fix that should make the test pass. Then both really run. Anything it can't prove is marked as not proven.
+
+**It found 7 real bugs in my own live apps**, and all of them are fixed now. On GitHub, it starts when someone comments `/review` on a pull request.
 
 I built the first version in January 2026. It's still here, in [`january/`](january), so I could test the two against each other.
 
 ## Demo
 
-- **[Run the tests in your browser](https://rishitha-muddana.github.io/ai-github-code-reviewer/).** The live demo has all 24 pull requests from the exam, and what each version said about them.
+- **[Run the tests in your browser](https://rishitha-muddana.github.io/ai-github-code-reviewer/).** The live demo has the 7 bugs from my apps, and all 24 pull requests from the exam.
 - **[See it on a real pull request](https://github.com/rishitha-muddana/ai-github-code-reviewer/pull/3).** It proved the bug, then crossed it off when the fix was pushed. To see the first version of its comment, open the "edited" menu.
 
 ## Results
 
-Both versions used the same AI, so the only difference is how each one works.
+### In my own apps, it found 7 real bugs
 
-### On bugs I made up, it's a big step up
+[Junk Monster](https://rishitha-muddana.github.io/junkmonster/) finds files you can delete. [Agenda](https://rishitha-muddana.github.io/agenda-order-agent/) is an AI agent that takes a bakery's orders. Both were already live.
+
+| App | The bug | |
+| --- | --- | --- |
+| [Junk Monster](https://github.com/rishitha-muddana/junkmonster) | A file and its only copy can both end up in the trash | [Fix](https://github.com/rishitha-muddana/junkmonster/commit/d4cdf2f) |
+| [Junk Monster](https://github.com/rishitha-muddana/junkmonster) | It says “this is your last one” when it isn’t | [Fix](https://github.com/rishitha-muddana/junkmonster/commit/d4cdf2f) |
+| [Agenda](https://github.com/rishitha-muddana/agenda-order-agent) | A paid order never gets made | [Fix](https://github.com/rishitha-muddana/agenda-order-agent/commit/86e7725) |
+| [Agenda](https://github.com/rishitha-muddana/agenda-order-agent) | It spends $233 after an OK for $43 | [Fix](https://github.com/rishitha-muddana/agenda-order-agent/commit/86e7725) |
+| [Agenda](https://github.com/rishitha-muddana/agenda-order-agent) | It bakes with ingredients that haven’t arrived | [Fix](https://github.com/rishitha-muddana/agenda-order-agent/commit/86e7725) |
+| [Agenda](https://github.com/rishitha-muddana/agenda-order-agent) | It reads “two hundred cookies” as 2 | [Fix](https://github.com/rishitha-muddana/agenda-order-agent/commit/a8208fe) |
+| [Agenda](https://github.com/rishitha-muddana/agenda-order-agent) | It reads “maybe 24 cookies” as May 24 | [Fix](https://github.com/rishitha-muddana/agenda-order-agent/commit/a8208fe) |
+
+Each one has a test that fails on the old code and passes with the fix. For the $233 bug, the first two tests didn't show it and were turned down. The third one did.
+
+It also read the main code of two more of my apps, Exposure and Revenue Assurance, and found nothing.
+
+I haven't connected a live OpenAI key yet, so Claude read the code and wrote these tests and fixes. The reviewer's proof step then ran them. `npm run mine` does that again on the real code.
+
+### Against January's version, it's a big step up
+
+Both versions used the same AI here, so the only difference is how each one works.
 
 I hid 18 bugs in 24 small pull requests. The other 6 have no bug, to check for false alarms.
 
@@ -45,7 +67,7 @@ I hid 18 bugs in 24 small pull requests. The other 6 have no bug, to check for f
 
 January's version only sees the changed lines, so it struggles when the change breaks something in another file. There it found 2 of 9.
 
-### On real bugs, it was nearly a tie
+### On other people's bugs, it was nearly a tie
 
 I also tried 14 changes from well-known projects, such as axios, zod and hono. Each one added a bug that the project only fixed in November or December 2026, after this AI's training ended.
 
@@ -181,7 +203,7 @@ src/                 The reviewer
 test/                Its tests
 .github/workflows/   The four jobs, the checks and the site
 demo/                A small cinema project to try it on
-exam/                24 pull requests, the answer key and the scoring
+exam/                24 pull requests, the answer key and the scoring, and the bugs from my apps
 results/             Every answer from both versions, and the scores
 site/                The live demo, in React and TypeScript
 january/             The first version, unchanged
@@ -197,6 +219,7 @@ npm ci
 npm test              # the reviewer's own tests
 npm run exam:key      # proves that every planted bug is real, and the clean ones are clean
 npm run exam:score    # scores the saved answers again
+npm run mine          # downloads my two apps and proves the 7 bugs again
 ```
 
 None of these need an API key. GitHub Actions runs the first two on every push.
@@ -205,13 +228,14 @@ To run the site, use `cd site`, `npm ci` and `npm run dev`.
 
 ## Limits
 
-- **I haven't run it with a live OpenAI key yet.** That part is tested against a stand-in. The [demo pull request](https://github.com/rishitha-muddana/ai-github-code-reviewer/pull/3) used an answer saved from the exam, and then really ran the tests.
-- **The proof step hasn't had to reject anything.** Every finding in the exam was right the first time. The gain there came from reading the whole project.
+- **I haven't run it with a live OpenAI key yet.** That part is tested against a stand-in. Claude did the reading in my apps, and the [demo pull request](https://github.com/rishitha-muddana/ai-github-code-reviewer/pull/3) used an answer saved from the exam. The tests really ran in both.
+- **In the exam, the proof step never had to reject anything.** Every finding was right the first time, so the gain there came from reading the whole project. In my own apps, it turned down two tests.
+- **"Not proven" doesn't mean "not a bug".** Those two tests were for a real bug. They just picked the wrong order to show it.
 - **The exam projects are tiny,** and I wrote the bugs with Claude's help. Claude also played both reviewers, in separate sessions that never saw the answers.
 - **I tested one AI,** Claude Opus 5.6. January's version was built for a smaller, older one, so it probably did worse back then.
 - **Some bugs can't be shown in a short test,** like a memory leak. Those are listed as not proven.
 - **A proven bug can still be a wrong guess** about what the author wanted. A person should always decide.
-- **It needs tests that run from one command.** I've only tried it on JavaScript projects, and on pull requests from the same repository, not from forks.
+- **It needs tests that run from one command.** I've only tried it on JavaScript and TypeScript, and on pull requests from the same repository, not from forks.
 
 ## Documentation
 

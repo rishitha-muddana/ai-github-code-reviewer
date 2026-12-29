@@ -1,6 +1,9 @@
 # How the tests were run
 
-The question: **is the new version better than January's, when both use the same AI?**
+Two questions:
+
+1. [Is the new version better than January's, when both use the same AI?](#who-took-them)
+2. [Does it find anything in apps I already use?](#my-own-apps)
 
 ## Who took them
 
@@ -87,11 +90,40 @@ The new version found 4. January's found 3 and asked about 1 more. That's too cl
 
 Either one found it in 10 of the 14.
 
+## My own apps
+
+The exam has bugs that I planted. I also wanted to know if it finds ones that nobody knew about, so it has read four of my live apps so far.
+
+| App | What it read | Bugs proven |
+| --- | --- | ---: |
+| [Junk Monster](https://github.com/rishitha-muddana/junkmonster), finds files you can delete | The code that finds and deletes files | 2 |
+| [Agenda](https://github.com/rishitha-muddana/agenda-order-agent), takes a bakery's orders | The agent and how it reads messages | 5 |
+| [Exposure](https://github.com/rishitha-muddana/Exposure) | The main money math and the headline feed | 0 |
+| [Revenue Assurance](https://github.com/rishitha-muddana/revenue-assurance) | The check, the API and the repair code | 0 |
+
+This was a bit different from a review on GitHub:
+
+- **Claude played the AI,** because I had no OpenAI key there. It read whole files instead of the changes in one pull request.
+- **The proof step is the real one.** It's the same code that runs on GitHub, with each app's own tests.
+
+### What happened
+
+All 7 bugs were proven: the test fails on the old code and passes with the fix, and the app's other tests still pass. Agenda's browser tests aren't part of that, but they passed too once the fixes were in.
+
+Two tests were turned down, both for the bug where Agenda spends more than the owner agreed to:
+
+1. The first used an order where the new offer is cheaper. The test passed on the old code, so there was nothing to show.
+2. The second used an order that never gets a new offer. The test failed even with the fix.
+
+The third test, with a bigger order, proved it. So the proof step can turn down a bug that is real.
+
+Everything is in [`exam/mine.json`](../exam/mine.json), and what happened when it ran is in [`results/mine.json`](../results/mine.json).
+
 ## What this doesn't show
 
 - **The exam projects are tiny.** Real ones have more to read, and more ways to go wrong.
 - **Claude helped write the bugs and also looked for them.** The sessions were separate, but its bugs may be the kind it's good at finding.
-- **The real bugs are all in the changed lines,** because of how I found them. So they don't test what the new version does best.
+- **The 14 bugs from other projects are all in the changed lines,** because of how I found them. So they don't test what the new version does best.
 - **It's one AI and few runs.** Another model, or another day, could score differently.
 - **Marks for free text are a judgment.** That's why the reasons are saved.
 
@@ -103,6 +135,7 @@ These need no API key:
 npm ci
 npm run exam:key      # runs the answer key
 npm run exam:score    # scores the saved answers
+npm run mine          # downloads my two apps and proves the 7 bugs
 ```
 
 This asks January's code to review the exam with `gpt-4.1-mini`, the model it was written for. It needs an OpenAI key, and that model shuts down on January 14, 2027:
