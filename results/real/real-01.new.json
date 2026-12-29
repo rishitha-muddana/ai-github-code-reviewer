@@ -1,0 +1,23 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 19,
+  "findings": [
+    {
+      "title": "A type/* wildcard overrides the client's lower q for a specific type",
+      "file": "src/helper/accepts/accepts.ts",
+      "line": 56,
+      "why": "When a header has a subtype wildcard and also lists one of its types with a lower q, the wildcard now matches that type first and its own q is ignored. For `application/*, application/json;q=0, text/html;q=0.5` with JSON and HTML supported, `accepts()` now returns `application/json`, which the client refused. Before this change it returned `text/html`. Specificity is only used to break ties between equal q values, so the more specific entry never overrides the wildcard.",
+      "test": {
+        "file": "src/helper/accepts/accepts-precedence.test.ts",
+        "code": "import { Hono } from '../..'\nimport { accepts } from './accepts'\n\ndescribe('accepts with a subtype wildcard and a more specific type', () => {\n  const app = new Hono()\n  app.get('/', (c) => {\n    const type = accepts(c, {\n      header: 'Accept',\n      supports: ['application/json', 'text/html'],\n      default: 'text/plain',\n    })\n    return c.text(type)\n  })\n\n  test('should not pick a type refused with q=0 through a wildcard', async () => {\n    const res = await app.request('/', {\n      headers: { Accept: 'application/*, application/json;q=0, text/html;q=0.5' },\n    })\n    expect(await res.text()).toBe('text/html')\n  })\n\n  test('should use the quality of the specific type instead of the wildcard', async () => {\n    const res = await app.request('/', {\n      headers: { Accept: 'application/*, application/json;q=0.1, text/html;q=0.5' },\n    })\n    expect(await res.text()).toBe('text/html')\n  })\n})\n"
+      },
+      "fix": [
+        {
+          "file": "src/helper/accepts/accepts.ts",
+          "find": "    const matched = supports.find((supported) => matchType(accept.type, supported))",
+          "replace": "    // A type listed explicitly is judged by its own q, not by the wildcard's\n    const matched = supports.find(\n      (supported) =>\n        matchType(accept.type, supported) &&\n        (accept.type === supported || !accepts.some(({ type }) => type === supported))\n    )"
+        }
+      ]
+    }
+  ]
+}

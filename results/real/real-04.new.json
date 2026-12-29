@@ -1,0 +1,40 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 29,
+  "findings": [
+    {
+      "title": "Parsing never ends on an indented line with only a non-breaking space",
+      "file": "src/helpers.ts",
+      "line": 115,
+      "why": "trim() also removes characters such as non-breaking spaces and vertical tabs, but the lexer only treats spaces and tabs as blank. An indented line with just such a character is matched as code and then trimmed to an empty string. The lexer moves forward by zero characters each time, so it loops until memory runs out, even for a tiny input like four spaces, a non-breaking space and a newline.",
+      "test": {
+        "file": "test/unit/non-breaking-space-lines.test.js",
+        "code": "import { Marked } from '../../lib/marked.esm.js';\nimport { describe, it } from 'node:test';\nimport assert from 'node:assert';\n\n// Stops the lexer if it keeps going around, so a failure cannot hang the test run.\nfunction parse(md) {\n  let rounds = 0;\n  const marked = new Marked({\n    extensions: [{\n      name: 'loopGuard',\n      level: 'block',\n      tokenizer() {\n        rounds++;\n        if (rounds > 100) {\n          throw new Error('the lexer does not reach the end of the input');\n        }\n      },\n    }],\n  });\n  return marked.parse(md);\n}\n\ndescribe('lines with only a non-breaking space', () => {\n  it('parses an indented line with only a non-breaking space as code', () => {\n    assert.strictEqual(\n      parse('    \\u00a0\\n'),\n      '<pre><code>\\u00a0\\n</code></pre>\\n',\n    );\n  });\n\n  it('keeps a last code line with only a non-breaking space in the code block', () => {\n    assert.strictEqual(\n      parse('    code\\n    \\u00a0\\n\\nnext'),\n      '<pre><code>code\\n\\u00a0\\n</code></pre>\\n<p>next</p>\\n',\n    );\n  });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/helpers.ts",
+          "find": "while (end >= 0 && !lines[end].trim()) {",
+          "replace": "while (end >= 0 && other.blankLine.test(lines[end])) {"
+        }
+      ]
+    },
+    {
+      "title": "Extra line break after a deeply indented line in a list item",
+      "file": "src/Tokenizer.ts",
+      "line": 88,
+      "why": "The text of indented code used to have its trailing newline removed. The new helper keeps a single trailing newline, so when another line follows directly, the text is now \"code\\n\" instead of \"code\". The lexer joins such text into a list item's text with its own newline, so with breaks turned on the page shows two line breaks instead of one, and custom code renderers get the extra newline too.",
+      "test": {
+        "file": "test/unit/indented-code-text.test.js",
+        "code": "import { Lexer, Marked } from '../../lib/marked.esm.js';\nimport { describe, it } from 'node:test';\nimport assert from 'node:assert';\n\ndescribe('indented code text', () => {\n  it('does not end with a newline when a line follows directly', () => {\n    const tokens = new Lexer().lex('    code\\nnext');\n    assert.strictEqual(tokens[0].type, 'code');\n    assert.strictEqual(tokens[0].text, 'code');\n  });\n\n  it('gives one line break after an indented line in a list item', () => {\n    const marked = new Marked({ breaks: true });\n    assert.strictEqual(\n      marked.parse('- a\\n      b\\n  c'),\n      '<ul>\\n<li>a<br>b<br>c</li>\\n</ul>\\n',\n    );\n  });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/Tokenizer.ts",
+          "find": "const text = raw.replace(this.rules.other.codeRemoveIndent, '');",
+          "replace": "const unindented = raw.replace(this.rules.other.codeRemoveIndent, '');\n      const text = this.options.pedantic\n        ? unindented\n        : rtrim(unindented, '\\n');"
+        }
+      ]
+    }
+  ]
+}

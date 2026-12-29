@@ -1,0 +1,33 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 29,
+  "findings": [
+    {
+      "title": "current() in a nested producer returns live drafts",
+      "file": "src/core/current.ts",
+      "line": 46,
+      "why": "In a nested producer, the base can be a draft of the outer producer, or an object that holds one. Its untouched children are then outer drafts, and the new check returns them as is instead of taking a snapshot of them. The snapshot keeps changing with the outer draft, and reading it after the outer producer ends throws a revoked proxy error.",
+      "test": {
+        "file": "__tests__/current-nested-producers.js",
+        "code": "import {current, isDraft, produce} from \"../src/immer\"\n\ndescribe(\"current - nested producers\", () => {\n\tit(\"has no drafts of the outer producer in the snapshot\", () => {\n\t\tconst base = {user: {name: \"Ann\", address: {city: \"Paris\"}}}\n\t\tlet snapshot\n\t\tproduce(base, draft => {\n\t\t\tdraft.user = produce(draft.user, userDraft => {\n\t\t\t\tuserDraft.name = \"Bob\"\n\t\t\t\tsnapshot = current(userDraft)\n\t\t\t})\n\t\t\texpect(isDraft(snapshot.address)).toBe(false)\n\t\t})\n\t\texpect(snapshot).toEqual({name: \"Bob\", address: {city: \"Paris\"}})\n\t})\n\n\tit(\"won't reflect later changes made by the outer producer\", () => {\n\t\tconst base = {user: {name: \"Ann\", address: {city: \"Paris\"}}}\n\t\tlet snapshot\n\t\tproduce(base, draft => {\n\t\t\tdraft.user.address.city = \"Rome\"\n\t\t\tdraft.user = produce(draft.user, userDraft => {\n\t\t\t\tuserDraft.name = \"Bob\"\n\t\t\t\tsnapshot = current(userDraft)\n\t\t\t})\n\t\t\tdraft.user.address.city = \"Oslo\"\n\t\t\texpect(snapshot.address.city).toBe(\"Rome\")\n\t\t})\n\t\texpect(snapshot).toEqual({name: \"Bob\", address: {city: \"Rome\"}})\n\t})\n\n\tit(\"has no drafts inside objects that the outer producer added\", () => {\n\t\tconst base = {owner: {name: \"Ann\"}, post: {title: \"a\"}}\n\t\tproduce(base, draft => {\n\t\t\tdraft.post.meta = {owner: draft.owner}\n\t\t\tproduce(draft.post, postDraft => {\n\t\t\t\tpostDraft.title = \"b\"\n\t\t\t\tconst snapshot = current(postDraft)\n\t\t\t\texpect(isDraft(snapshot.meta.owner)).toBe(false)\n\t\t\t\texpect(snapshot).toEqual({title: \"b\", meta: {owner: {name: \"Ann\"}}})\n\t\t\t})\n\t\t})\n\t})\n})\n"
+      },
+      "fix": [
+        {
+          "file": "src/core/current.ts",
+          "find": "function currentImpl(value: any): any {",
+          "replace": "/** The base of a nested producer can be, or contain, drafts of the outer producer */\nfunction holdsDraft(value: any): boolean {\n\tif (!isDraftable(value) || isFrozen(value)) return false\n\tif (isDraft(value)) return true\n\tlet found = false\n\teach(value, (_key, child) => {\n\t\tfound = found || holdsDraft(child)\n\t})\n\treturn found\n}\n\nfunction currentImpl(value: any): any {"
+        },
+        {
+          "file": "src/core/current.ts",
+          "find": "// Children a draft still shares with its base hold no drafts, so they are reused as is",
+          "replace": "// Children a draft still shares with its base are reused as is, unless they hold drafts"
+        },
+        {
+          "file": "src/core/current.ts",
+          "find": "if (base !== undefined && childValue === get(base, key, state!.type_))",
+          "replace": "if (\n\t\t\t\tbase !== undefined &&\n\t\t\t\tchildValue === get(base, key, state!.type_) &&\n\t\t\t\t!holdsDraft(childValue)\n\t\t\t)"
+        }
+      ]
+    }
+  ]
+}

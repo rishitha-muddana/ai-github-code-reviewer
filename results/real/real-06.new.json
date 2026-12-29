@@ -1,0 +1,67 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 36,
+  "findings": [
+    {
+      "title": "Commands starting with ./ are not found",
+      "file": "src/server/exec.ts",
+      "line": 56,
+      "why": "`path.normalize` turns './build.sh' into 'build.sh'. Without a slash, `spawn` looks the name up in PATH instead of the working directory. So on Linux and macOS, running a local script fails with ENOENT, or runs a different program that has the same name.",
+      "test": {
+        "file": "src/server/exec.relativeCommand.spec.ts",
+        "code": "import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { join } from 'node:path';\nimport { afterEach, beforeEach, describe, expect, it } from 'vitest';\nimport { exec } from './exec';\n\ndescribe('exec with a relative command', () => {\n  let directory: string;\n\n  beforeEach(() => {\n    directory = mkdtempSync(join(tmpdir(), 'es-toolkit-exec-'));\n    symlinkSync(process.execPath, join(directory, 'es-toolkit-local-command'));\n  });\n\n  afterEach(() => {\n    rmSync(directory, { recursive: true, force: true });\n  });\n\n  it('runs a command from the working directory when it starts with ./', async () => {\n    const result = await exec('./es-toolkit-local-command', ['-e', \"process.stdout.write('foo')\"], {\n      spawnOptions: { cwd: directory },\n    });\n\n    expect(result.stdout).toBe('foo');\n    expect(result.exitCode).toBe(0);\n  });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/server/exec.ts",
+          "find": "import { normalize as normalizePath } from 'node:path';\n",
+          "replace": ""
+        },
+        {
+          "file": "src/server/exec.ts",
+          "find": "  const command = normalizePath(_command);",
+          "replace": "  const command = _command;"
+        }
+      ]
+    },
+    {
+      "title": "App crashes when a command doesn't read all its stdin",
+      "file": "src/server/exec.ts",
+      "line": 125,
+      "why": "If the command closes its stdin or exits before reading everything, as `head -n 1` does with a large input, the write fails with EPIPE. Nothing listens for errors on `process.stdin`, so Node raises it as an uncaught exception. That takes down the whole app, and a try/catch around `exec` can't stop it.",
+      "test": {
+        "file": "src/server/exec.unreadStdin.spec.ts",
+        "code": "import { describe, expect, it } from 'vitest';\nimport { exec } from './exec';\n\ndescribe('exec with unread stdin', () => {\n  it('resolves when the command closes stdin before reading all of it', async () => {\n    const uncaughtErrors: unknown[] = [];\n    const onUncaughtException = (error: unknown) => {\n      uncaughtErrors.push(error);\n    };\n\n    process.on('uncaughtException', onUncaughtException);\n\n    try {\n      const result = await exec(\n        process.execPath,\n        ['-e', \"require('node:fs').closeSync(0); setTimeout(() => {}, 300)\"],\n        { stdin: 'x'.repeat(10 * 1024 * 1024) }\n      );\n\n      expect(result.exitCode).toBe(0);\n    } finally {\n      process.off('uncaughtException', onUncaughtException);\n    }\n\n    expect(uncaughtErrors).toEqual([]);\n  });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/server/exec.ts",
+          "find": "    process.stdin?.end(options.stdin);",
+          "replace": "    // The process may stop reading before all of stdin is written (EPIPE). Its exit code tells the outcome.\n    process.stdin?.on('error', () => {});\n    process.stdin?.end(options.stdin);"
+        }
+      ]
+    },
+    {
+      "title": "exec always fails on Node.js 18 and 20",
+      "file": "src/server/exec.ts",
+      "line": 59,
+      "why": "The docs (docs/usage.md) say es-toolkit supports Node.js 18 or later, but `Promise.withResolvers` only exists from Node.js 22. On 18 and 20 every `exec` call rejects with a TypeError before the command starts. `AbortSignal.any` on line 148 is also missing in Node.js 18, so `signal` and `timeout` fail there too.",
+      "test": {
+        "file": "src/server/exec.node18.spec.ts",
+        "code": "import { afterEach, beforeEach, describe, expect, it } from 'vitest';\nimport { exec } from './exec';\n\n// es-toolkit supports Node.js 18 or later. `Promise.withResolvers` was added in Node.js 22,\n// and `AbortSignal.any` in Node.js 20.3, so neither of them exists in Node.js 18.\ndescribe('exec on Node.js 18', () => {\n  const originalWithResolvers = Promise.withResolvers;\n  const originalAny = AbortSignal.any;\n\n  beforeEach(() => {\n    Promise.withResolvers = undefined as never;\n    AbortSignal.any = undefined as never;\n  });\n\n  afterEach(() => {\n    Promise.withResolvers = originalWithResolvers;\n    AbortSignal.any = originalAny;\n  });\n\n  it('captures stdout', async () => {\n    const result = await exec(process.execPath, ['-e', \"process.stdout.write('foo')\"]);\n\n    expect(result.stdout).toBe('foo');\n    expect(result.exitCode).toBe(0);\n  });\n\n  it('rejects when timing out', async () => {\n    await expect(\n      exec(process.execPath, ['-e', 'setTimeout(() => {}, 1000)'], {\n        timeout: 50,\n      })\n    ).rejects.toThrow('The operation was aborted');\n  });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/server/exec.ts",
+          "find": "  const resolver = Promise.withResolvers<void>();",
+          "replace": "  const resolver = {} as { promise: Promise<void>; resolve: () => void; reject: (error: unknown) => void };\n  resolver.promise = new Promise<void>((resolve, reject) => {\n    resolver.resolve = resolve;\n    resolver.reject = reject;\n  });"
+        },
+        {
+          "file": "src/server/exec.ts",
+          "find": "  return AbortSignal.any(signals);",
+          "replace": "  if (typeof AbortSignal.any === 'function') {\n    return AbortSignal.any(signals);\n  }\n\n  // Node.js 18 doesn't have `AbortSignal.any`\n  const controller = new AbortController();\n\n  for (let i = 0; i < signals.length; i++) {\n    const signal = signals[i];\n\n    if (signal.aborted) {\n      controller.abort(signal.reason);\n      break;\n    }\n\n    signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });\n  }\n\n  return controller.signal;"
+        }
+      ]
+    }
+  ]
+}

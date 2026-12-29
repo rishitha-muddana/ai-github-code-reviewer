@@ -1,0 +1,28 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 27,
+  "findings": [
+    {
+      "title": "Cached schemas return the wrong symbol",
+      "file": "library/src/methods/cache/_LruCache.ts",
+      "line": 71,
+      "why": "Every symbol now gets the same cache key, 'symbol'. After a cached schema has run for one symbol, running it for a different symbol returns the first symbol's output, and `cacheAsync` also mixes up two symbols that are validated at the same time. The config is left out of that key too. Before this change the symbol itself was the key, so each one had its own entry.",
+      "test": {
+        "file": "library/src/methods/cache/cacheSymbol.test.ts",
+        "code": "import { describe, expect, test } from 'vitest';\nimport { symbol } from '../../schemas/index.ts';\nimport { cache } from './cache.ts';\nimport { cacheAsync } from './cacheAsync.ts';\n\ndescribe('cache with symbol input', () => {\n  const foo = Symbol('foo');\n  const bar = Symbol('bar');\n\n  test('should return each symbol for cache', () => {\n    const schema = cache(symbol());\n\n    expect(schema['~run']({ value: foo }, {}).value).toBe(foo);\n    expect(schema['~run']({ value: bar }, {}).value).toBe(bar);\n  });\n\n  test('should return each symbol for cacheAsync', async () => {\n    const schema = cacheAsync(symbol());\n    const fooDataset = await schema['~run']({ value: foo }, {});\n    const barDataset = await schema['~run']({ value: bar }, {});\n\n    expect(fooDataset.value).toBe(foo);\n    expect(barDataset.value).toBe(bar);\n  });\n\n  test('should return each symbol for concurrent cacheAsync calls', async () => {\n    const schema = cacheAsync(symbol());\n    const [fooDataset, barDataset] = await Promise.all([\n      schema['~run']({ value: foo }, {}),\n      schema['~run']({ value: bar }, {}),\n    ]);\n\n    expect(fooDataset.value).toBe(foo);\n    expect(barDataset.value).toBe(bar);\n  });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "library/src/methods/cache/cache.ts",
+          "find": "      const key = this.cache.key(dataset.value, runConfig);",
+          "replace": "      // Symbols have no unique cache key, so their output is never cached\n      if (typeof dataset.value === 'symbol') {\n        return schema['~run'](dataset, runConfig);\n      }\n\n      const key = this.cache.key(dataset.value, runConfig);"
+        },
+        {
+          "file": "library/src/methods/cache/cacheAsync.ts",
+          "find": "      // Create cache key based on input and config",
+          "replace": "      // Symbols have no unique cache key, so their output is never cached\n      if (typeof dataset.value === 'symbol') {\n        return schema['~run'](dataset, runConfig);\n      }\n\n      // Create cache key based on input and config"
+        }
+      ]
+    }
+  ]
+}

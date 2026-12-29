@@ -1,0 +1,23 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 17,
+  "findings": [
+    {
+      "title": "An atom's last dependency is never unmounted",
+      "file": "src/vanilla/internals.ts",
+      "line": 826,
+      "why": "When a mounted derived atom recomputes and no longer reads any atom, `atomState.d` is empty, so the new check skips the whole block. That block also holds the loop that unmounts old dependencies left in `mounted.d`. The old dependency stays mounted and its `onUnmount` never runs, even after the derived atom is unsubscribed, because `unmountAtom` only walks the now empty `atomState.d`.",
+      "test": {
+        "file": "tests/vanilla/last-dependency.test.tsx",
+        "code": "import { expect, it, vi } from 'vitest'\nimport { atom, createStore } from 'jotai/vanilla'\n\nit('unmounts the only dependency when a derived atom stops reading it', () => {\n  const store = createStore()\n  const onUnmount = vi.fn()\n  const baseAtom = atom(0)\n  baseAtom.onMount = () => onUnmount\n  let isFrozen = false\n  const derivedAtom = atom((get) => (isFrozen ? -1 : get(baseAtom)))\n\n  store.sub(derivedAtom, () => {})\n  expect(store.get(derivedAtom)).toBe(0)\n  expect(onUnmount).not.toHaveBeenCalled()\n\n  isFrozen = true\n  store.set(baseAtom, 1)\n  expect(store.get(derivedAtom)).toBe(-1)\n  expect(onUnmount).toHaveBeenCalledTimes(1)\n})\n"
+      },
+      "fix": [
+        {
+          "file": "src/vanilla/internals.ts",
+          "find": "  if (mounted && atomState.d.size > 0) {",
+          "replace": "  if (mounted && (atomState.d.size > 0 || mounted.d.size > 0)) {"
+        }
+      ]
+    }
+  ]
+}

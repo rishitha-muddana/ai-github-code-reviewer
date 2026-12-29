@@ -1,0 +1,23 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 39,
+  "findings": [
+    {
+      "title": "Files and streams piped by Node middleware arrive empty",
+      "file": "src/adapters.ts",
+      "line": 78,
+      "why": "When a Node middleware (req, res, next) does `stream.pipe(res)`, as express.static and res.sendFile do, the \"pipe\" event fires right away, before any data is written. The new listener then resolves with kHandled, so h3 returns an empty Response and the server ends the response before the stream has sent its data. The client gets an empty or cut-off body. Before this change h3 waited for the response to close.",
+      "test": {
+        "file": "test/node-middleware-pipe.test.ts",
+        "code": "import { Readable } from \"node:stream\";\nimport { setTimeout as sleep } from \"node:timers/promises\";\nimport { defineNodeMiddleware, fromNodeHandler } from \"../src\";\nimport { describeMatrix } from \"./_setup\";\n\nasync function* slowChunks() {\n  await sleep(20);\n  yield \"hello \";\n  await sleep(20);\n  yield \"world\";\n}\n\ndescribeMatrix(\"node middleware piping\", (t, { it, expect }) => {\n  it.skipIf(t.target === \"web\")(\n    \"sends the whole stream that a node middleware pipes to the response\",\n    async () => {\n      t.app.use(\n        \"/file\",\n        fromNodeHandler(\n          defineNodeMiddleware((_req, res, _next) => {\n            Readable.from(slowChunks()).pipe(res);\n          }),\n        ),\n      );\n\n      const res = await t.fetch(\"/file\");\n\n      expect(res.status).toBe(200);\n      expect(await res.text()).toBe(\"hello world\");\n    },\n  );\n});\n"
+      },
+      "fix": [
+        {
+          "file": "src/adapters.ts",
+          "find": "    res.once(\"pipe\", () => resolve(kHandled));\n",
+          "replace": ""
+        }
+      ]
+    }
+  ]
+}
