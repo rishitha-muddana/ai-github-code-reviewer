@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { data, type Change } from './data.ts';
+import { data, type App as MyApp, type Bug, type Change } from './data.ts';
 import { Proof } from './Proof.tsx';
+import { applyFix } from './run.ts';
 import { Code, patchText, Review, Words } from './text.tsx';
 
 const CODE = 'https://github.com/rishitha-muddana/ai-github-code-reviewer';
-const { summary, changes, real } = data;
-const first = changes.find((one) => one.id === 'pr-07')!;
+const { mine, summary, changes, real } = data;
+const all = mine.flatMap((app) => app.bugs.map((bug) => ({ app, bug })));
+const first = all.find(({ bug }) => bug.title === 'A paid order never gets made')!;
+const inTimeZone = { note: 'This test sets a time zone, which browsers don’t allow. Here’s what happened when it ran in Node.', before: 'It names Wednesday, March 4', after: 'It names Thursday, March 5' };
 const places: Record<string, string> = {
   'the change': 'You can see it in the changed lines',
   'another file': 'You have to open another file',
@@ -64,9 +67,43 @@ function Explorer() {
         </section>
       </div>
       <h3 className="new">New version {change.finding ? <span className="verdict good">Found and proven</span> : <span className="verdict good">Found nothing, which is right</span>}</h3>
-      {change.finding ? <Proof key={change.id} change={change} finding={change.finding} /> : <p className="clean">{change.answer}</p>}
+      {change.finding ? <Proof key={change.id} finding={change.finding} code={change.code} fixed={applyFix(change.code, change.finding.fix)} saved={change.needsNode ? inTimeZone : undefined} /> : <p className="clean">{change.answer}</p>}
       {change.more.map((one) => <p key={one.title} className="also"><b>It also proved another real bug that I hadn’t noticed:</b> <Words text={one.why} /></p>)}
     </div>
+  );
+}
+
+const Mine = ({ app, bug }: { app: MyApp; bug: Bug }) => (
+  <Proof finding={bug} code={app.code} test={bug.run.test} fixed={bug.run.fixed} names={['Before the fix', 'After the fix']} />
+);
+
+function MyBugs() {
+  const [title, setTitle] = useState(all[0].bug.title);
+  const { app, bug } = all.find((one) => one.bug.title === title)!;
+  return (
+    <section className="look" id="mine">
+      <div className="wrap">
+        <h2>All {all.length} were in apps that people could already use</h2>
+        <p className="lead">Pick one and run its test. It uses the app’s real code, from just before the fix.</p>
+        <div className="explorer">
+          <label>Bug
+            <select value={title} onChange={(event) => setTitle(event.target.value)}>
+              {mine.map((one) => <optgroup key={one.id} label={`${one.name}, ${one.about}`}>{one.bugs.map((each) => <option key={each.title} value={each.title}>{each.title}</option>)}</optgroup>)}
+            </select>
+          </label>
+          <Mine key={title} app={app} bug={bug} />
+          <p className="links"><a href={app.site}>Open {app.name}</a><a href={`https://github.com/${app.repo}/commit/${bug.fixedIn}`}>See the fix</a></p>
+          {bug.turnedDown.length > 0 && (
+            <div className="also">
+              <p><b>The first {bug.turnedDown.length} tests for this bug were turned down.</b> The AI was sure about the bug, but it hadn’t shown it yet:</p>
+              <ul>{bug.turnedDown.map((one) => <li key={one.why}>{one.why}</li>)}</ul>
+              <p>The next test proved it. So “not proven” can also mean the test picked a bad example.</p>
+            </div>
+          )}
+        </div>
+        <p className="after">All {all.length} are fixed now. Claude read the code and wrote these tests, because I haven’t connected a live OpenAI key yet, and the reviewer’s proof step ran them. It also read the main code of <a href="https://rishitha-muddana.github.io/Exposure/">Exposure</a> and <a href="https://rishitha-muddana.github.io/revenue-assurance/">Revenue Assurance</a>, two more of my apps, and found nothing.</p>
+      </div>
+    </section>
   );
 }
 
@@ -105,17 +142,19 @@ export function App() {
       <header>
         <div className="wrap">
           <nav><b>AI GitHub Code Reviewer</b><a href={CODE}>Code on GitHub</a></nav>
-          <h1>This AI reviewer has to prove its point.</h1>
-          <p className="lead">When it thinks it found a bug, it writes a test that should fail because of it, and a fix that should make the test pass. Then both really run. Anything it can’t prove is marked as not proven.</p>
+          <h1>An AI code reviewer that has to prove its point.</h1>
+          <p className="lead">I build a lot of apps on my own, and nobody else checks my code. So I built a reviewer that can’t just say something is broken. It has to show it, with a test that fails and a fix that makes it pass. It found {all.length} real bugs in my live apps.</p>
           <div className="bench">
-            <p className="which">A pull request for a cinema: <b>{first.title}</b></p>
-            <Proof change={first} finding={first.finding!} />
+            <p className="which">Found in <b>{first.app.name}</b>, {first.app.about}</p>
+            <Mine {...first} />
           </div>
-          <p className="aside">That button runs real code in your browser. On GitHub, the same thing happens when someone comments <code>/review</code>. <a href={`${CODE}/pull/3`}>See it on a real pull request</a>, where it found this bug and crossed it off once the fix was in.</p>
+          <p className="aside">That button runs the app’s real code in your browser. The reviewer works on GitHub too: comment <code>/review</code> on a pull request, and it answers there. <a href={`${CODE}/pull/3`}>See an example</a>.</p>
         </div>
       </header>
 
       <main>
+        <MyBugs />
+
         <section className="wrap" id="results">
           <h2>I built the first version in January. Then I put both to the test.</h2>
           <p className="lead">I hid {summary.bugs} bugs in {summary.changes} small pull requests. Both versions used the same AI, so the only difference is how each one works.</p>
@@ -163,10 +202,10 @@ export function App() {
         <section className="wrap" id="limits">
           <h2>What this doesn’t show</h2>
           <ul className="limits">
-            <li>Every finding in the exam was right the first time, so the proof step never had to reject one. The gain there came from reading the whole project.</li>
+            <li>Every finding in the exam was right the first time, so the proof step never had to reject one there. That gain came from reading the whole project.</li>
             <li>The exam projects are tiny, and I wrote the bugs with Claude’s help. Claude also played both reviewers, in separate sessions that never saw the answers.</li>
             <li>I tested one AI, Claude Opus 5.6. January’s version was built for a smaller, older one, so it probably did worse back then.</li>
-            <li>I haven’t run it with a live OpenAI key yet. That part is tested against a stand-in, and the pull request above used an answer saved from the exam.</li>
+            <li>I haven’t run it with a live OpenAI key yet. Claude read my apps and wrote the tests and fixes, and the reviewer’s proof step ran them. The example pull request used an answer saved from the exam.</li>
             <li>A proven bug can still be a wrong guess about what the author wanted. A person should always decide.</li>
           </ul>
         </section>

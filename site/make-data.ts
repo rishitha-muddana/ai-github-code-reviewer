@@ -7,6 +7,7 @@ import { build, EXAM, ids } from '../exam/build.ts';
 const read = (file: string) => JSON.parse(readFileSync(join(EXAM, '..', file), 'utf8'));
 const { summary, changes } = read('results/exam.json');
 const real = read('results/real.json');
+const mine = read('results/mine.json');
 
 const shown = ids.map((id, i) => {
   const root = build(id);
@@ -27,5 +28,5 @@ const shown = ids.map((id, i) => {
     code,
   };
 });
-writeFileSync(join(import.meta.dirname, 'src/data.json'), JSON.stringify({ summary, real, changes: shown }));
-console.log(`${shown.length} changes`);
+writeFileSync(join(import.meta.dirname, 'src/data.json'), JSON.stringify({ mine, summary, real, changes: shown }));
+console.log(`${shown.length} changes, ${mine.length} apps`);

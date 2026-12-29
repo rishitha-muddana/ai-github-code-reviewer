@@ -42,7 +42,7 @@ button.main:disabled { opacity: .65; cursor: default; }
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
 .sides section { background: var(--panel); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
 .sides h4 { font-size: 15px; font-weight: 600; padding: 13px 18px 0; color: #d9cdf5; }
-.sides pre { flex: 1; padding: 10px 18px 18px; }
+.sides pre { flex: 1; padding: 10px 18px 18px; max-height: 330px; overflow: auto; }
 pre { overflow-x: auto; font: 400 14px/1.6 var(--code); }
 pre code { font: inherit; background: none; padding: 0; display: block; width: max-content; min-width: 100%; }
 pre span { display: block; }
@@ -100,6 +100,9 @@ tbody th { font-weight: 700; } tbody th span { display: block; font-weight: 400;
 .more { margin: 22px 0; } .more summary { color: var(--violet); }
 #real p + p { margin-top: 14px; }
 .also { margin-top: 16px; max-width: 76ch; }
+.also ul { margin: 8px 0; padding-left: 22px; display: grid; gap: 5px; }
+.explorer > .proof { margin-top: 20px; } p.links { font-size: 16px; margin-top: 14px; }
+.after { margin-top: 26px; max-width: 66ch; }
 .links { display: flex !important; gap: 16px; font-size: 15px; margin-top: 5px; }
 .jobs { max-width: 760px; } .jobs td { color: var(--quiet); } .jobs .yes { color: var(--ink); font-weight: 750; }
 

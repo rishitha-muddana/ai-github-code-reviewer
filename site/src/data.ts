@@ -12,8 +12,12 @@ export type RealChange = {
   id: string; repo: string; change: string; fix: string; what: string;
   january: { found: 'yes' | 'asks' | 'no'; says: string }; now: { found: 'yes' | 'no'; says: string };
 };
+type Test = { file: string; code: string };
+export type Bug = Finding & { fixedIn: string; run: { test: Test; fixed: Record<string, string> }; turnedDown: { why: string; reason: string; test: Test }[] };
+export type App = { id: string; name: string; about: string; repo: string; site: string; before: string; code: Record<string, string>; bugs: Bug[] };
 type Tally = { bugs: number; january: { found: number; asked: number }; now: { found: number } };
 type Data = {
+  mine: App[];
   summary: {
     model: string; changes: number; bugs: number;
     january: { found: number; asked: number; missed: number; falseAlarms: number };

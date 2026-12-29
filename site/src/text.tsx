@@ -9,12 +9,18 @@ export function Words({ text }: { text: string }) {
   });
 }
 
-export function Code({ text, diff = false }: { text: string; diff?: boolean }) {
+// Moves code to the left edge
+export function moveLeft(text: string): string {
   const lines = text.replace(/\n$/, '').split('\n');
-  const spare = diff ? 0 : Math.min(...lines.filter((line) => line.trim()).map((line) => line.length - line.trimStart().length));
+  const spare = Math.min(...lines.filter((line) => line.trim()).map((line) => line.length - line.trimStart().length));
+  return lines.map((line) => line.slice(spare)).join('\n');
+}
+
+export function Code({ text, diff = false }: { text: string; diff?: boolean }) {
+  const lines = (diff ? text.replace(/\n$/, '') : moveLeft(text)).split('\n');
   const kind = (line: string) => (!diff ? undefined : line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : line.startsWith('@@') || line.startsWith('▸') ? 'place' : undefined);
   return (
-    <pre tabIndex={0}><code>{lines.map((line, i) => <span key={i} className={kind(line)}>{line.slice(Number.isFinite(spare) ? spare : 0) || ' '}{'\n'}</span>)}</code></pre>
+    <pre tabIndex={0}><code>{lines.map((line, i) => <span key={i} className={kind(line)}>{line || ' '}{'\n'}</span>)}</code></pre>
   );
 }
 

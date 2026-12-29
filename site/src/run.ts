@@ -14,8 +14,9 @@ export function runTest(code: Record<string, string>, test: { file: string; code
   });
 }
 
+// The files that a fix changes
 export function applyFix(code: Record<string, string>, fix: { file: string; find: string; replace: string }[]): Record<string, string> {
-  const fixed = { ...code };
-  for (const edit of fix) fixed[edit.file] = fixed[edit.file].replace(edit.find, () => edit.replace);
+  const fixed: Record<string, string> = {};
+  for (const { file, find, replace } of fix) fixed[file] = (fixed[file] ?? code[file]).replace(find, () => replace);
   return fixed;
 }
