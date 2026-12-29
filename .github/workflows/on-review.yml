@@ -11,7 +11,7 @@ permissions: {}
 
 jobs:
   review:
-    # Someone with write access typed /review, or someone pushed to a pull request that was reviewed before
+    # The owner, a member or a collaborator typed /review, or someone pushed to a pull request that was reviewed before
     if: >-
       (github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request && startsWith(github.event.comment.body, '/review') &&
