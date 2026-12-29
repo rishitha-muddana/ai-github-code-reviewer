@@ -1,0 +1,40 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 39,
+  "findings": [
+    {
+      "title": "A lazy schema stays broken forever if its getter throws once",
+      "file": "packages/zod/src/v4/core/util.ts",
+      "line": 272,
+      "why": "If the getter throws, for example because a z.lazy() schema is used before the schema it points to is ready, `value` is left as EVALUATING. Every later read is then mistaken for a circular reference and returns undefined, so parsing fails with \"Cannot read properties of undefined (reading '_zod')\" even once the inner schema exists. Before this change nothing was stored on a throw, so the next read ran the getter again and either worked or showed the real error.",
+      "test": {
+        "file": "packages/zod/src/v4/classic/tests/lazy-getter-retry.test.ts",
+        "code": "import { expect, test } from \"vitest\";\n\nimport * as z from \"zod/v4\";\n\ntest(\"z.lazy works again after its getter has thrown\", () => {\n  let inner: z.ZodString | undefined;\n  const schema = z.lazy(() => {\n    if (!inner) throw new Error(\"inner schema is not ready\");\n    return inner;\n  });\n\n  // the real error is reported every time, not only the first time\n  expect(() => schema.parse(\"hello\")).toThrow(\"inner schema is not ready\");\n  expect(() => schema.parse(\"hello\")).toThrow(\"inner schema is not ready\");\n\n  // once the inner schema exists, the lazy schema can be used\n  inner = z.string();\n  expect(schema.parse(\"hello\")).toBe(\"hello\");\n  expect(schema.safeParse(123).success).toBe(false);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "packages/zod/src/v4/core/util.ts",
+          "find": "        value = EVALUATING;\n        value = getter();",
+          "replace": "        value = EVALUATING;\n        try {\n          value = getter();\n        } catch (err) {\n          // Not a cycle: reset so the next access runs the getter again\n          value = undefined;\n          throw err;\n        }"
+        }
+      ]
+    },
+    {
+      "title": "Parsing a recursive lazy schema that contains a tuple still crashes",
+      "file": "packages/zod/src/v4/core/schemas.ts",
+      "line": 3764,
+      "why": "Parsing reads `innerType` first, which runs the getter. Building a tuple in there reads the same lazy schema's `optin`, which reads `innerType` again. The new cycle check now returns undefined for it, and this line reads `._zod` on that, so the endless loop this pull request sets out to fix becomes a TypeError instead of a working parse. TaskListNodeSchema in play.ts has this shape, and only escapes because `def.getter()` is called on it directly.",
+      "test": {
+        "file": "packages/zod/src/v4/classic/tests/lazy-recursive-tuple.test.ts",
+        "code": "import { expect, test } from \"vitest\";\n\nimport * as z from \"zod/v4\";\n\ninterface Tree {\n  name: string;\n  children: [string, Tree][];\n}\n\ntest(\"recursive z.lazy schema with a tuple can be parsed\", () => {\n  const Tree: z.ZodType<Tree> = z.lazy(() =>\n    z.object({\n      name: z.string(),\n      children: z.array(z.tuple([z.string(), Tree])),\n    })\n  );\n\n  const input: Tree = {\n    name: \"root\",\n    children: [[\"left\", { name: \"leaf\", children: [] }]],\n  };\n\n  expect(Tree.parse(input)).toEqual(input);\n  expect(Tree.safeParse({ name: \"root\", children: [[\"left\", { name: 1, children: [] }]] }).success).toBe(false);\n});\n"
+      },
+      "fix": [
+        {
+          "file": "packages/zod/src/v4/core/schemas.ts",
+          "find": "inst._zod.innerType._zod.optin ?? undefined",
+          "replace": "inst._zod.innerType?._zod.optin ?? undefined"
+        }
+      ]
+    }
+  ]
+}

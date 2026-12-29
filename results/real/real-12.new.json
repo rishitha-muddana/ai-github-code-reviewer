@@ -1,0 +1,23 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 64,
+  "findings": [
+    {
+      "title": "Row-locking subqueries crash when `withSchema` is applied twice",
+      "file": "src/plugin/with-schema/with-schema-transformer.ts",
+      "line": 166,
+      "why": "The new code puts a plain `IdentifierNode` where the `of` table should hold a `SchemableIdentifierNode`. A subquery built from a `withSchema` db and used inside another `withSchema` query is transformed twice, and the second pass reads `item.table.identifier`, which no longer exists, so the table becomes `undefined` and compiling throws a TypeError. Before this change, `selectFrom('pet as p').forUpdate('p')` worked in such a subquery.",
+      "test": {
+        "file": "test/node/src/with-schema-nested-locking.test.ts",
+        "code": "import {\n  DummyDriver,\n  Kysely,\n  PostgresAdapter,\n  PostgresIntrospector,\n  PostgresQueryCompiler,\n} from '../../../'\nimport { Database, NOT_SUPPORTED, testSql } from './test-setup.js'\n\ndescribe('with schema: locking clauses in nested queries', () => {\n  let db: Kysely<Database>\n\n  before(async () => {\n    db = new Kysely<Database>({\n      dialect: {\n        createAdapter: () => new PostgresAdapter(),\n        createDriver: () => new DummyDriver(),\n        createIntrospector: (db) => new PostgresIntrospector(db),\n        createQueryCompiler: () => new PostgresQueryCompiler(),\n      },\n    })\n  })\n\n  it('should support `for update of` in a subquery when both queries use a schema', () => {\n    const mammals = db.withSchema('mammals')\n\n    const query = mammals\n      .selectFrom(\n        mammals.selectFrom('pet as p').selectAll().forUpdate('p').as('locked'),\n      )\n      .selectAll()\n\n    testSql(query, 'postgres', {\n      postgres: {\n        sql: 'select * from (select * from \"mammals\".\"pet\" as \"p\" for update of \"p\") as \"locked\"',\n        parameters: [],\n      },\n      mysql: NOT_SUPPORTED,\n      mssql: NOT_SUPPORTED,\n      sqlite: NOT_SUPPORTED,\n    })\n  })\n})\n"
+      },
+      "fix": [
+        {
+          "file": "src/plugin/with-schema/with-schema-transformer.ts",
+          "find": "table: this.transformIdentifier(item.table.identifier, queryId),",
+          "replace": "table: super.transformSchemableIdentifier(item.table, queryId),"
+        }
+      ]
+    }
+  ]
+}

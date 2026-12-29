@@ -1,0 +1,28 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 24,
+  "findings": [
+    {
+      "title": "A component can appear after its memoized sibling instead of before it",
+      "file": "src/jsx/dom/render.ts",
+      "line": 660,
+      "why": "When a component becomes the last child, its pointer to the next sibling is now overwritten with the parent's. If it later moves back in front of a sibling that is skipped (memo, or unchanged children), the loop above doesn't set the pointer again because of its `!child.s` check, so it stays empty. If that component had rendered nothing and then shows something by its own state update, the element is added at the end of the container. Before this change the old pointer was kept and the element landed in the right place.",
+      "test": {
+        "file": "src/jsx/dom/memo-sibling-order.test.tsx",
+        "code": "/** @jsxImportSource ../ */\nimport { JSDOM } from 'jsdom'\nimport { flushSync, memo, render, useState } from '.'\n\ndescribe('component next to a memoized sibling', () => {\n  beforeAll(() => {\n    global.requestAnimationFrame = (cb) => setTimeout(cb)\n  })\n\n  let dom: JSDOM\n  let root: HTMLElement\n  beforeEach(() => {\n    dom = new JSDOM('<html><body><div id=\"root\"></div></body></html>', {\n      runScripts: 'dangerously',\n    })\n    global.document = dom.window.document\n    global.HTMLElement = dom.window.HTMLElement\n    global.SVGElement = dom.window.SVGElement\n    global.Text = dom.window.Text\n    root = document.getElementById('root') as HTMLElement\n  })\n\n  it('shows its content in the right place after being moved away and back', () => {\n    let setOrder: (order: string[]) => void = () => {}\n    let setMessage: (message: string) => void = () => {}\n    const Status = () => {\n      const [message, set] = useState('')\n      setMessage = set\n      return message ? <p>{message}</p> : null\n    }\n    const Body = memo(() => <div>body</div>)\n    const App = () => {\n      const [order, set] = useState(['status', 'body'])\n      setOrder = set\n      return (\n        <section>\n          {order.map((name) => (name === 'status' ? <Status key={name} /> : <Body key={name} />))}\n        </section>\n      )\n    }\n\n    render(<App />, root)\n    flushSync(() => setOrder(['body', 'status']))\n    flushSync(() => setOrder(['status', 'body']))\n    expect(root.innerHTML).toBe('<section><div>body</div></section>')\n\n    flushSync(() => setMessage('Saved'))\n    expect(root.innerHTML).toBe('<section><p>Saved</p><div>body</div></section>')\n  })\n})\n"
+      },
+      "fix": [
+        {
+          "file": "src/jsx/dom/render.ts",
+          "find": "if (prevNode && !prevNode.s && !child.s) {",
+          "replace": "if (prevNode) {"
+        },
+        {
+          "file": "src/jsx/dom/render.ts",
+          "find": "if (prevNode && !prevNode.s) {",
+          "replace": "if (prevNode) {"
+        }
+      ]
+    }
+  ]
+}

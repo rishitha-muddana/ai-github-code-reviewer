@@ -1,0 +1,23 @@
+{
+  "model": "Claude Opus 5.6",
+  "looks": 43,
+  "findings": [
+    {
+      "title": "Cross-origin requests from browsers can be blocked because of the added User-Agent header",
+      "file": "lib/adapters/fetch.js",
+      "line": 282,
+      "why": "The fetch adapter also runs in browsers and service workers, and it now adds `User-Agent: axios/<version>` there too. Browsers that let scripts set this header, such as Firefox and Safari, treat it as a custom header, so a simple cross-origin GET now needs a CORS preflight and fails unless the server allows `user-agent`. It also replaces the browser's real user agent. Before this change the adapter left the header alone, and the xhr adapter still does.",
+      "test": {
+        "file": "tests/unit/adapters/fetchBrowserUserAgent.test.js",
+        "code": "import { afterEach, describe, it, vi } from 'vitest';\nimport assert from 'assert';\n\ndescribe('fetch adapter - User-Agent header in a browser', () => {\n  afterEach(() => {\n    vi.unstubAllGlobals();\n    vi.resetModules();\n  });\n\n  it('should leave the User-Agent header to the browser', async () => {\n    // The platform is detected when axios is loaded, so set up the browser globals first\n    vi.stubGlobal('window', { location: { href: 'http://localhost/' } });\n    vi.stubGlobal('document', { cookie: '' });\n    vi.resetModules();\n\n    const { default: axios } = await import('../../../index.js');\n\n    let sentHeaders;\n\n    const { data } = await axios.get('http://api.example.com/', {\n      adapter: 'fetch',\n      env: {\n        fetch: async (request) => {\n          sentHeaders = request.headers;\n          return new Response('test');\n        },\n      },\n    });\n\n    assert.strictEqual(data, 'test');\n    assert.strictEqual(sentHeaders.has('User-Agent'), false);\n  });\n});\n"
+      },
+      "fix": [
+        {
+          "file": "lib/adapters/fetch.js",
+          "find": "      headers.set('User-Agent', 'axios/' + VERSION, false);",
+          "replace": "      // Browsers send their own, and a custom one would trigger a CORS preflight\n      if (!platform.hasStandardBrowserEnv && !platform.hasStandardBrowserWebWorkerEnv) {\n        headers.set('User-Agent', 'axios/' + VERSION, false);\n      }"
+        }
+      ]
+    }
+  ]
+}

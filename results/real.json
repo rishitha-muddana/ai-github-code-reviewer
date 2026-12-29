@@ -1,0 +1,333 @@
+{
+  "summary": {
+    "bugs": 14,
+    "january": {
+      "found": 7,
+      "asked": 2
+    },
+    "now": {
+      "found": 8
+    },
+    "either": 10,
+    "rounds": [
+      {
+        "bugs": 8,
+        "january": {
+          "found": 4,
+          "asked": 1
+        },
+        "now": {
+          "found": 4
+        },
+        "either": 6
+      },
+      {
+        "bugs": 6,
+        "january": {
+          "found": 3,
+          "asked": 1
+        },
+        "now": {
+          "found": 4
+        },
+        "either": 4
+      }
+    ]
+  },
+  "changes": [
+    {
+      "id": "real-01",
+      "repo": "honojs/hono",
+      "change": "28a9c128912de19f3fb28b00ae289c9b93f6f392",
+      "changed": "2026-08-22",
+      "fix": "98b35afc0e8d70dc07bf59c3b796c9cbfdd4c7a7",
+      "fixed": "2026-11-04",
+      "file": "src/helper/accepts/accepts.ts",
+      "what": "When someone asks for text/html;q=0.1 and text/*;q=1, the wildcard wins and they get HTML. The exact type should decide its own quality.",
+      "testOne": "npx vitest run {file}",
+      "round": 1,
+      "january": {
+        "found": "no",
+        "says": "Found a different problem with the same header. hono fixed that one too, in September.",
+        "quote": "which the client explicitly refused"
+      },
+      "now": {
+        "found": "yes",
+        "says": "It gave a header that shows it."
+      }
+    },
+    {
+      "id": "real-02",
+      "repo": "pmndrs/jotai",
+      "change": "b2aafbcfd1d196bc8da9b2f1ee5ed78557160fbf",
+      "changed": "2026-04-06",
+      "fix": "c4e3bc34c4e53fb331cfc68c94b2b7a8ad7aa465",
+      "fixed": "2026-11-03",
+      "file": "src/vanilla/internals.ts",
+      "what": "The new size check skips the clean-up when an atom drops its last dependency, so that dependency stays mounted forever.",
+      "testOne": "npx vitest run {file}",
+      "round": 1,
+      "january": {
+        "found": "yes",
+        "says": "It guessed right about code it couldn’t see.",
+        "quote": "Old dependencies stay mounted when an atom drops its last one."
+      },
+      "now": {
+        "found": "yes",
+        "says": "Found it."
+      }
+    },
+    {
+      "id": "real-03",
+      "repo": "immerjs/immer",
+      "change": "13ce33dd0d070917582b6dc9f783f2e0a2da4199",
+      "changed": "2026-11-29",
+      "fix": "f2406e1683933a0ca0a9aae85dcd5bee556cb894",
+      "fixed": "2026-12-22",
+      "file": "src/core/current.ts",
+      "what": "When a draft is made from another draft, current() now hands back live parts of the outer draft instead of a copy. They change later, or stop working when the outer producer ends.",
+      "testOne": "npx vitest run {file}",
+      "round": 1,
+      "january": {
+        "found": "yes",
+        "says": "It gave an example.",
+        "quote": "Snapshots can contain live drafts in nested `produce`."
+      },
+      "now": {
+        "found": "yes",
+        "says": "Found it."
+      }
+    },
+    {
+      "id": "real-04",
+      "repo": "markedjs/marked",
+      "change": "b70895f47b818bfe49daf32c6f00fb5dcfaed299",
+      "changed": "2026-04-06",
+      "fix": "efc110ef24293b044ea0dc8b839a76a0894eff52",
+      "fixed": "2026-12-28",
+      "file": "src/Tokenizer.ts",
+      "what": "HTML blocks lose the newline that ends their last line, because the text is trimmed together with the blank lines after it.",
+      "testOne": "node --test {file}",
+      "round": 1,
+      "january": {
+        "found": "yes",
+        "says": "It gave an example.",
+        "quote": "HTML blocks lose the whitespace between them when rendered."
+      },
+      "now": {
+        "found": "no",
+        "says": "Reported two other problems in the same change."
+      }
+    },
+    {
+      "id": "real-05",
+      "repo": "fabian-hiller/valibot",
+      "change": "4bef9a78ded2a628b16b65273137ff55a3d4ade3",
+      "changed": "2026-03-14",
+      "fix": "81f2fce223ecd51e0898ab6cf7d18d118d1111a6",
+      "fixed": "2026-11-20",
+      "file": "library/src/methods/cache/_LruCache.ts",
+      "what": "Cache keys put strings between quotes without escaping them, so two different inputs that contain quotes can get the same key and the wrong cached result.",
+      "testOne": "npx vitest run {file}",
+      "round": 1,
+      "january": {
+        "found": "no",
+        "says": "Noticed that all symbols share a key. The project later described that in its docs.",
+        "quote": "All symbol inputs share one cache entry."
+      },
+      "now": {
+        "found": "no",
+        "says": "Noticed the same thing about symbols, but not this."
+      }
+    },
+    {
+      "id": "real-06",
+      "repo": "toss/es-toolkit",
+      "change": "66f2610f6fc247159c27ac00f9cfb3c0b2990223",
+      "changed": "2026-05-11",
+      "fix": "e37c4e76296699ac43204c732acedf4cd23ad1ba",
+      "fixed": "2026-12-24",
+      "file": "src/server/exec.ts",
+      "what": "normalize() turns ./script.sh into script.sh, so exec looks for it on the PATH instead of running the local file.",
+      "testOne": "npx vitest run {file}",
+      "round": 1,
+      "january": {
+        "found": "no",
+        "says": "Never saw the file. It was past the 12,000 character limit.",
+        "quote": "doesn't include `src/server/exec.ts`"
+      },
+      "now": {
+        "found": "yes",
+        "says": "It also reported two other problems."
+      }
+    },
+    {
+      "id": "real-07",
+      "repo": "h3js/h3",
+      "change": "fb2e248ad7fc4430c70d1938466fb6277de4c55e",
+      "changed": "2025-03-11",
+      "fix": "1e44fe97403b8d7bf13176d346b2300b47fa814f",
+      "fixed": "2026-12-11",
+      "file": "src/adapters.ts",
+      "what": "Middleware no longer removes its listeners from the response when it calls next(), so every layer leaves some behind and Node warns about a leak.",
+      "testOne": "npx vitest run {file}",
+      "round": 1,
+      "january": {
+        "found": "yes",
+        "says": "Found it.",
+        "quote": "Listeners are no longer removed after `next()`."
+      },
+      "now": {
+        "found": "no",
+        "says": "Found a different bug in the same lines. h3 fixed that one in April 2025."
+      }
+    },
+    {
+      "id": "real-08",
+      "repo": "axios/axios",
+      "change": "4709a48fa2717ba97f43f5432d48ca4e26c2d326",
+      "changed": "2026-04-21",
+      "fix": "ff6f62894640782779f6aeefdc752f02acbed3b4",
+      "fixed": "2026-12-20",
+      "file": "lib/adapters/http.js",
+      "what": "A socket that goes back to the pool keeps pointing at the finished request, so everything that request used stays in memory. Two copies of axios also don't share the listener.",
+      "testOne": "npx mocha {file}",
+      "round": 1,
+      "january": {
+        "found": "asks",
+        "says": "Suggested checking for it, but said it was fine to merge.",
+        "quote": "an idle pooled socket keeps a reference to its last request"
+      },
+      "now": {
+        "found": "no",
+        "says": "Reported nothing."
+      }
+    },
+    {
+      "id": "real-09",
+      "repo": "honojs/hono",
+      "change": "bfdc9723c347d938be1e5ccdcf80e68388acd1b8",
+      "changed": "2026-11-16",
+      "fix": "03dd799ff67bda62d6339c1733a00af562ca0bb6",
+      "fixed": "2026-12-24",
+      "file": "src/jsx/dom/render.ts",
+      "what": "When keyed items change order, components that didn't need to render again keep pointing at their old neighbour, so later updates put them in the wrong place.",
+      "testOne": "npx vitest run {file}",
+      "round": 2,
+      "january": {
+        "found": "asks",
+        "says": "Asked the author to try the case that breaks.",
+        "quote": "leaves a skipped last child with its old pointer"
+      },
+      "now": {
+        "found": "yes",
+        "says": "It gave the steps that show it."
+      }
+    },
+    {
+      "id": "real-10",
+      "repo": "axios/axios",
+      "change": "c918e85e91528da910836f0fa5c74ca3714daff1",
+      "changed": "2026-04-26",
+      "fix": "bdfde410238688ceab0fce7ab81aa64bb26dea77",
+      "fixed": "2026-12-20",
+      "file": "lib/adapters/fetch.js",
+      "what": "The new User-Agent header is also set in browsers. Firefox and Safari send it, so simple requests to another site now need an extra permission check and can fail.",
+      "testOne": "npx vitest run {file}",
+      "round": 2,
+      "january": {
+        "found": "yes",
+        "says": "It named the same two browsers as the fix.",
+        "quote": "Default `User-Agent` is also set in browsers"
+      },
+      "now": {
+        "found": "yes",
+        "says": "Found it."
+      }
+    },
+    {
+      "id": "real-11",
+      "repo": "ljharb/qs",
+      "change": "a7aebef68ae57302fd49b967db23e275ea94be9b",
+      "changed": "2025-01-14",
+      "fix": "062477cb5ae963087d570b82cd0a04473f93a5e7",
+      "fixed": "2026-12-01",
+      "file": "lib/parse.js",
+      "what": "When the decoder returns null for a key, val isn't set, so it still has the last key's value. The code after it then works on that old value.",
+      "testOne": "npx tape {file}",
+      "round": 2,
+      "january": {
+        "found": "no",
+        "says": "Said it was good to merge.",
+        "quote": "looks good to merge"
+      },
+      "now": {
+        "found": "no",
+        "says": "Reported nothing."
+      }
+    },
+    {
+      "id": "real-12",
+      "repo": "kysely-org/kysely",
+      "change": "630ef7c49721186fd4a9c5a81cbeab528bfee66e",
+      "changed": "2025-12-13",
+      "fix": "9a5c56e5a5d7dccab62f72f5e76a2d6d3d17c689",
+      "fixed": "2026-11-07",
+      "file": "src/plugin/with-schema/with-schema-transformer.ts",
+      "what": "A `for update of` table inside a subquery turns into something that isn't a table, so withSchema crashes on it later.",
+      "testOne": "npx mocha {file}",
+      "round": 2,
+      "january": {
+        "found": "yes",
+        "says": "Found it.",
+        "quote": "it breaks if the node goes through this transformer again"
+      },
+      "now": {
+        "found": "yes",
+        "says": "Found it."
+      }
+    },
+    {
+      "id": "real-13",
+      "repo": "colinhacks/zod",
+      "change": "9bdbc2f10d466050421a8e28c4b95a8a5776d150",
+      "changed": "2025-07-30",
+      "fix": "6fd0477452e861093163cfd66e3c61369208a19c",
+      "fixed": "2026-11-06",
+      "file": "packages/zod/src/v4/core/util.ts",
+      "what": "When a lazy getter throws, the EVALUATING mark is left behind, so every later read gets undefined instead of the error.",
+      "testOne": "npx vitest run {file}",
+      "round": 2,
+      "january": {
+        "found": "yes",
+        "says": "Found it.",
+        "quote": "A getter that throws leaves the property stuck"
+      },
+      "now": {
+        "found": "yes",
+        "says": "It also reported one more crash."
+      }
+    },
+    {
+      "id": "real-14",
+      "repo": "fabian-hiller/valibot",
+      "change": "1ea4098db55f211a891dd857f011d5d483f9cc60",
+      "changed": "2026-12-13",
+      "fix": "9c57b92a6b42dc88e0279ad2c500c6243b0c051e",
+      "fixed": "2026-12-13",
+      "file": "library/src/actions/creditCard/creditCard.ts",
+      "what": "The stricter card pattern only knows some of JCB's number ranges, so real JCB cards are now refused.",
+      "testOne": "npx vitest run {file}",
+      "round": 2,
+      "january": {
+        "found": "no",
+        "says": "Said the ranges were right.",
+        "quote": "The regexes are correct at both ends"
+      },
+      "now": {
+        "found": "no",
+        "says": "Reported nothing."
+      }
+    }
+  ]
+}

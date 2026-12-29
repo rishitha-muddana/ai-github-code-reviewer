@@ -1,0 +1,16 @@
+{
+  "real-01": { "january": { "found": "no", "says": "Found a different problem with the same header. hono fixed that one too, in September.", "quote": "which the client explicitly refused" }, "now": { "found": "yes", "says": "It gave a header that shows it." } },
+  "real-02": { "january": { "found": "yes", "says": "It guessed right about code it couldn’t see.", "quote": "Old dependencies stay mounted when an atom drops its last one." }, "now": { "found": "yes", "says": "Found it." } },
+  "real-03": { "january": { "found": "yes", "says": "It gave an example.", "quote": "Snapshots can contain live drafts in nested `produce`." }, "now": { "found": "yes", "says": "Found it." } },
+  "real-04": { "january": { "found": "yes", "says": "It gave an example.", "quote": "HTML blocks lose the whitespace between them when rendered." }, "now": { "found": "no", "says": "Reported two other problems in the same change." } },
+  "real-05": { "january": { "found": "no", "says": "Noticed that all symbols share a key. The project later described that in its docs.", "quote": "All symbol inputs share one cache entry." }, "now": { "found": "no", "says": "Noticed the same thing about symbols, but not this." } },
+  "real-06": { "january": { "found": "no", "says": "Never saw the file. It was past the 12,000 character limit.", "quote": "doesn't include `src/server/exec.ts`" }, "now": { "found": "yes", "says": "It also reported two other problems." } },
+  "real-07": { "january": { "found": "yes", "says": "Found it.", "quote": "Listeners are no longer removed after `next()`." }, "now": { "found": "no", "says": "Found a different bug in the same lines. h3 fixed that one in April 2025." } },
+  "real-08": { "january": { "found": "asks", "says": "Suggested checking for it, but said it was fine to merge.", "quote": "an idle pooled socket keeps a reference to its last request" }, "now": { "found": "no", "says": "Reported nothing." } },
+  "real-09": { "january": { "found": "asks", "says": "Asked the author to try the case that breaks.", "quote": "leaves a skipped last child with its old pointer" }, "now": { "found": "yes", "says": "It gave the steps that show it." } },
+  "real-10": { "january": { "found": "yes", "says": "It named the same two browsers as the fix.", "quote": "Default `User-Agent` is also set in browsers" }, "now": { "found": "yes", "says": "Found it." } },
+  "real-11": { "january": { "found": "no", "says": "Said it was good to merge.", "quote": "looks good to merge" }, "now": { "found": "no", "says": "Reported nothing." } },
+  "real-12": { "january": { "found": "yes", "says": "Found it.", "quote": "it breaks if the node goes through this transformer again" }, "now": { "found": "yes", "says": "Found it." } },
+  "real-13": { "january": { "found": "yes", "says": "Found it.", "quote": "A getter that throws leaves the property stuck" }, "now": { "found": "yes", "says": "It also reported one more crash." } },
+  "real-14": { "january": { "found": "no", "says": "Said the ranges were right.", "quote": "The regexes are correct at both ends" }, "now": { "found": "no", "says": "Reported nothing." } }
+}
