@@ -49,7 +49,7 @@ I built the first version in January 2026. It's still here, in [`january/`](janu
 
 Each one has a test that fails on the old code and passes with the fix. For the $233 bug, the first two tests didn't show it and were turned down. The third one did.
 
-It also read the main code of two more of my apps, Exposure and Revenue Assurance, and found nothing.
+It also read the main code of two more of my apps, Exposure and Revenue Assurance, and found nothing there. A later check of their web pages turned up one small bug in each. Those are fixed too.
 
 I haven't connected a live OpenAI key yet, so Claude read the code and wrote these tests and fixes. The reviewer's proof step then ran them. `npm run mine` does that again on the real code.
 

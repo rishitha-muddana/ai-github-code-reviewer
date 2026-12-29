@@ -101,7 +101,7 @@ function MyBugs() {
             </div>
           )}
         </div>
-        <p className="after">All {all.length} are fixed now. Claude read the code and wrote these tests, because I haven’t connected a live OpenAI key yet, and the reviewer’s proof step ran them. It also read the main code of <a href="https://rishitha-muddana.github.io/Exposure/">Exposure</a> and <a href="https://rishitha-muddana.github.io/revenue-assurance/">Revenue Assurance</a>, two more of my apps, and found nothing.</p>
+        <p className="after">All {all.length} are fixed now. Claude read the code and wrote these tests, because I haven’t connected a live OpenAI key yet, and the reviewer’s proof step ran them. It also read the main code of <a href="https://rishitha-muddana.github.io/Exposure/">Exposure</a> and <a href="https://rishitha-muddana.github.io/revenue-assurance/">Revenue Assurance</a>, two more of my apps, and found nothing there. A later check of their web pages turned up one small bug in each, and those are fixed too.</p>
       </div>
     </section>
   );

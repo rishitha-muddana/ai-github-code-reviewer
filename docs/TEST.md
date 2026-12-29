@@ -106,6 +106,8 @@ This was a bit different from a review on GitHub:
 - **Claude played the AI,** because I had no OpenAI key there. It read whole files instead of the changes in one pull request.
 - **The proof step is the real one.** It's the same code that runs on GitHub, with each app's own tests.
 
+The two zeros are only about the code in that table. A later check of the web pages of those two apps turned up one small bug in each: a [link that broke after a refresh](https://github.com/rishitha-muddana/Exposure/commit/e3bf196) and an [Undo button that was ignored](https://github.com/rishitha-muddana/revenue-assurance/commit/04b06b1). They didn't go through the proof step, so they aren't in the 7.
+
 ### What happened
 
 All 7 bugs were proven: the test fails on the old code and passes with the fix, and the app's other tests still pass. Agenda's browser tests aren't part of that, but they passed too once the fixes were in.
