@@ -11,7 +11,7 @@ const finding = (title = 'Wrong page'): Finding => ({
 });
 const known = (title?: string, more: Partial<Remembered> = {}): Remembered => ({ ...finding(title), reason: 'proven', output: 'not ok', ...more });
 const answer = (findings: Finding[], notRead: string[] = []): Answer => ({ model: 'some-model', findings, notRead });
-const shown = (more: Partial<Shown> = {}): Shown => ({ repo: 'o/r', head: 'abcdef1234', changed: 2, findings: [], answer: answer([]), ...more });
+const shown = (more: Partial<Shown> = {}): Shown => ({ repo: 'o/r', folder: '.', head: 'abcdef1234', changed: 2, findings: [], answer: answer([]), ...more });
 
 test('says when nothing is wrong', () => {
   assert.match(writeComment(shown()), /\*\*No bugs found\.\*\*/);
@@ -22,6 +22,10 @@ test('shows a proven bug with its test and fix', () => {
   assert.match(text, /1 bug, each with a test that fails/);
   assert.match(text, /blob\/abcdef1234\/src\/pages\.js#L2/);
   assert.match(text, /- a\n\+ b/);
+});
+
+test('links to the right file when the project is in a folder', () => {
+  assert.match(writeComment(shown({ folder: 'apps/web', findings: [known()] })), /blob\/abcdef1234\/apps\/web\/src\/pages\.js#L2/);
 });
 
 test('keeps unproven ones apart and says why', () => {

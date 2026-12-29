@@ -58,3 +58,10 @@ test('a file that does not fit counts as not read until the AI opens it', () => 
   look.read(pull.files[0].path);
   assert.equal(look.opened.has(pull.files[0].path), true);
 });
+
+test('names changed files outside the project', () => {
+  const root = build('pr-06', place());
+  const { files, outside } = readPull(join(root, 'src'), 'main', 'change', '', '');
+  assert.deepEqual(files.map((file) => file.path), ['pages.js']);
+  assert.deepEqual(outside, ['test/notes.test.js']);
+});

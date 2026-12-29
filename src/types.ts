@@ -49,4 +49,6 @@ export type Pull = {
   base: string;
   head: string;
   files: FileChange[];
+  // Changed files that aren't part of the project being reviewed
+  outside: string[];
 };

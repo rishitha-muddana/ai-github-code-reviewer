@@ -17,5 +17,7 @@ export function readPull(root: string, base: string, head: string, title: string
     const path = names[i++];
     files.push({ path, status: KINDS[kind] ?? 'changed', patch: git(root, 'diff', ...range, '--', path) });
   }
-  return { title, description, base: from, head: git(root, 'rev-parse', head).trim(), files };
+  const here = git(root, 'rev-parse', '--show-prefix').trim();
+  const outside = git(root, 'diff', '--name-only', '--no-relative', '-z', from, head).split('\0').filter((path) => path && !path.startsWith(here));
+  return { title, description, base: from, head: git(root, 'rev-parse', head).trim(), files, outside };
 }

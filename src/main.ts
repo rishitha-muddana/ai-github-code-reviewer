@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { ask, settings } from './ai.ts';
 import { readAnswer } from './answer.ts';
@@ -38,7 +38,7 @@ const github = () => new GitHub(values.repo!, process.env.GITHUB_TOKEN ?? '');
 async function think(pull: Pull): Promise<Answer | null> {
   const look = new Look(root);
   const message = describePull(pull, look, commands.testOne);
-  const notRead = () => pull.files.filter((file) => file.status !== 'deleted' && !look.opened.has(file.path)).map((file) => file.path);
+  const notRead = () => [...pull.files.filter((file) => file.status !== 'deleted' && !look.opened.has(file.path)).map((file) => file.path), ...pull.outside];
 
   const file = values.saved && `${values.saved}/${fingerprint(message)}.json`;
   if (file && existsSync(file)) return load<Answer>(file);
@@ -81,6 +81,9 @@ const steps: Record<string, () => Promise<void>> = {
       title: pull.title, description: pull.body ?? '', base: pull.base.sha, head: pull.head.sha,
       older: mine ? recall(mine.body) : [], commentId: mine?.id,
     } satisfies Start);
+    if (!/^[0-9a-f]{7,64}$/.test(pull.head.sha)) throw new Error('GitHub sent a strange commit');
+    const go = values.only !== 'older' || Boolean(mine);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `head=${pull.head.sha}\ngo=${go ? 'yes' : 'no'}\n`);
   },
 
   // 2. Asks the AI. Has the key, reads the code, runs nothing from it.
@@ -114,7 +117,7 @@ const steps: Record<string, () => Promise<void>> = {
       : values.failed === 'true' ? "The AI couldn't be reached this time, so only earlier findings were checked."
         : 'No AI key is set up, so only earlier findings were checked.';
     await github().save(Number(values.pull), writeComment({
-      repo: values.repo!, head: start.head, changed: files.changed_files, findings, answer, note,
+      repo: values.repo!, folder: values.folder, head: start.head, changed: files.changed_files, findings, answer, note,
     }), start.commentId);
   },
 
@@ -125,7 +128,7 @@ const steps: Record<string, () => Promise<void>> = {
     if (!answer) throw new Error('Set OPENAI_API_KEY first');
     const { proofs } = await proveAll(answer.findings, []);
     const findings = merge([], [], answer, proofs, pull.head);
-    console.log(writeComment({ repo: values.repo ?? 'your/project', head: pull.head, changed: pull.files.length, findings, answer })
+    console.log(writeComment({ repo: values.repo ?? 'your/project', folder: values.folder, head: pull.head, changed: pull.files.length, findings, answer })
       .replace(/<!-- .*? -->\n*/g, ''));
   },
 };

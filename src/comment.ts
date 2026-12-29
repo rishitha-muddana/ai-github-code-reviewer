@@ -3,6 +3,8 @@ import { REASONS, type Answer, type Remembered } from './types.ts';
 
 export type Shown = {
   repo: string;
+  // Where the project is in the repository
+  folder: string;
   head: string;
   changed: number;
   findings: Remembered[];
@@ -38,7 +40,8 @@ function fixText(finding: Remembered): string {
 
 function place(finding: Remembered, shown: Shown): string {
   const file = finding.file.replaceAll('`', '');
-  const link = `https://github.com/${shown.repo}/blob/${shown.head}/${file.split('/').map(encodeURIComponent).join('/')}#L${finding.line}`;
+  const path = [...shown.folder.split('/'), ...file.split('/')].filter((part) => part && part !== '.').map(encodeURIComponent).join('/');
+  const link = `https://github.com/${shown.repo}/blob/${shown.head}/${path}#L${finding.line}`;
   return `[\`${file}\` line ${finding.line}](${link})`;
 }
 
