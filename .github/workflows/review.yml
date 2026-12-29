@@ -1,0 +1,108 @@
+# The reviewer. Other repositories can call this file; see "Add it to your repository" in the README.
+#
+# One job thinks, one runs the tests and one writes the comment. The job that runs code from the
+# pull request has no key and can't write anything, so there's nothing in it worth stealing.
+name: Reviewer
+on:
+  workflow_call:
+    inputs:
+      pull: { description: Pull request number, type: number, required: true }
+      comment: { description: The comment that asked for the review, type: string, default: '' }
+      only: { description: Use "older" to re-check known bugs without asking the AI, type: string, default: '' }
+      folder: { description: Where the project is, type: string, default: '.' }
+      setup: { description: Runs before the tests, such as npm ci, type: string, default: '' }
+      test-one: { description: 'Runs one test file. {file} is replaced with its path.', type: string, default: 'node --test {file}' }
+      test-all: { description: Runs every test, type: string, default: npm test }
+      model: { type: string, default: gpt-6-luna }
+      version: { description: Which version of the reviewer to use, type: string, default: master }
+    secrets:
+      OPENAI_API_KEY: { required: false }
+
+env:
+  PULL: ${{ inputs.pull }}
+  FOLDER: ${{ inputs.folder }}
+  TEST_ONE: ${{ inputs.test-one }}
+  TEST_ALL: ${{ inputs.test-all }}
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { pull-requests: write }
+    outputs:
+      head: ${{ steps.start.outputs.head }}
+      go: ${{ steps.start.outputs.go }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: rishitha-muddana/ai-github-code-reviewer, ref: '${{ inputs.version }}', path: reviewer, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - id: start
+        run: node reviewer/src/main.ts start --repo "$GITHUB_REPOSITORY" --pull "$PULL" --comment "$COMMENT" --only "$ONLY"
+        env: { GITHUB_TOKEN: '${{ github.token }}', COMMENT: '${{ inputs.comment }}', ONLY: '${{ inputs.only }}' }
+      - uses: actions/upload-artifact@v7
+        with: { name: start, path: start.json, retention-days: 3 }
+
+  # Has the key. Reads the pull request, runs nothing from it.
+  think:
+    needs: start
+    if: needs.start.outputs.go == 'yes' && inputs.only != 'older'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: rishitha-muddana/ai-github-code-reviewer, ref: '${{ inputs.version }}', path: reviewer, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: '${{ needs.start.outputs.head }}', fetch-depth: 0, path: code, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { name: start }
+      - run: node reviewer/src/main.ts think --code code --folder "$FOLDER" --test-one "$TEST_ONE" --saved reviewer/results/saved
+        env: { OPENAI_API_KEY: '${{ secrets.OPENAI_API_KEY }}', AI_MODEL: '${{ inputs.model }}' }
+      - uses: actions/upload-artifact@v7
+        with: { name: answer, path: answer.json, retention-days: 3 }
+
+  # Runs code from the pull request. Has no key and can't write to GitHub.
+  prove:
+    needs: [start, think]
+    if: always() && needs.start.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: rishitha-muddana/ai-github-code-reviewer, ref: '${{ inputs.version }}', path: reviewer, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { ref: '${{ needs.start.outputs.head }}', path: code, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { name: start }
+      - if: needs.think.result == 'success'
+        uses: actions/download-artifact@v8
+        with: { name: answer }
+      - if: inputs.setup != ''
+        run: cd "code/$FOLDER" && bash -c "$SETUP"
+        env: { SETUP: '${{ inputs.setup }}' }
+      - run: node reviewer/src/main.ts prove --code code --folder "$FOLDER" --test-one "$TEST_ONE" --test-all "$TEST_ALL"
+      - uses: actions/upload-artifact@v7
+        with: { name: proofs, path: proofs.json, retention-days: 3 }
+
+  # Can write the comment. Never touches the code.
+  post:
+    needs: [start, think, prove]
+    if: always() && needs.prove.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { pull-requests: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: rishitha-muddana/ai-github-code-reviewer, ref: '${{ inputs.version }}', path: reviewer, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { merge-multiple: true }
+      - run: node reviewer/src/main.ts post --repo "$GITHUB_REPOSITORY" --pull "$PULL" --folder "$FOLDER" --only "$ONLY" --failed "$FAILED"
+        env: { GITHUB_TOKEN: '${{ github.token }}', ONLY: '${{ inputs.only }}', FAILED: "${{ needs.think.result == 'failure' }}" }
