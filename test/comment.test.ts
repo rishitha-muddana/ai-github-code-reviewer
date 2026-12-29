@@ -19,7 +19,7 @@ test('says when nothing is wrong', () => {
 
 test('shows a proven bug with its test and fix', () => {
   const text = writeComment(shown({ findings: [known()] }));
-  assert.match(text, /1 bug, each with a test that fails/);
+  assert.match(text, /1 bug, with a test that fails/);
   assert.match(text, /blob\/abcdef1234\/src\/pages\.js#L2/);
   assert.match(text, /- a\n\+ b/);
 });

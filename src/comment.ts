@@ -58,7 +58,7 @@ function section(finding: Remembered, shown: Shown, number: number): string {
 }
 
 function headline(open: number, unproven: number, fixed: number, looked: boolean): string {
-  if (open) return `**${count(open, 'bug')}, each with a test that fails on this pull request.**`;
+  if (open) return `**${count(open, 'bug')}, ${open === 1 ? '' : 'each '}with a test that fails on this pull request.**`;
   if (fixed && !unproven) return `**${fixed === 1 ? 'The bug is' : `All ${fixed} bugs are`} fixed.**`;
   if (!looked) return '**No open bugs from earlier reviews.**';
   return unproven ? '**No proven bugs.**' : '**No bugs found.**';

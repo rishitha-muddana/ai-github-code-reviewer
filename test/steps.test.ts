@@ -83,7 +83,7 @@ test('finds a bug, proves it, and marks it fixed after a push without asking the
   change(root);
   await review(root);
   assert.equal(comments.length, 1);
-  assert.match(comments[0].body, /1 bug, each with a test that fails/);
+  assert.match(comments[0].body, /1 bug, with a test that fails/);
   assert.equal(asked.length, 2);
   assert.match(JSON.stringify(asked[1].input), /function_call_output.*A shared notebook/s);
 

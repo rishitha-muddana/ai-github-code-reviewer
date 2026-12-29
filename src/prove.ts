@@ -30,6 +30,14 @@ export function run(command: string, cwd: string, seconds: number): Promise<Run>
   });
 }
 
+// Drops the temporary folder, the timings and Node's own lines, so what's left is about the bug
+export function tidy(output: string): string {
+  const noise = /^\s*(at .*node:internal.*|(ℹ|#) (tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) [\d.]+|duration_ms: .*|(Test|async startSubtest)\S* .*node:internal.*)$/;
+  return output.replace(/[^\s('"]*\/review-\w{6}\//g, '').replace(/ \([\d.]+ms\)$/gm, '')
+    .split('\n').flatMap((line) => !noise.test(line) ? [line] : line.endsWith('{') ? ['  {'] : []).join('\n')
+    .replace(/\n\s*\n(\s*\n)+/g, '\n\n').trim().slice(-4000);
+}
+
 function copy(root: string): string {
   const to = mkdtempSync(join(tmpdir(), 'review-'));
   cpSync(root, to, { recursive: true, verbatimSymlinks: true, filter: (path) => !['.git', 'node_modules'].includes(basename(path)) || path === root });
@@ -75,7 +83,7 @@ export async function passes(root: string, finding: Finding, commands: Commands)
     while (existsSync(join(now, file))) file = join(dirname(file), `again-${basename(file)}`);
     if (!write(now, file, finding.test.code)) return { ok: false, output: '' };
     const result = await twice(now, file, commands);
-    return { ok: result.ok === true, output: result.output };
+    return { ok: result.ok === true, output: tidy(result.output) };
   } finally {
     rmSync(now, { recursive: true, force: true });
   }
@@ -95,7 +103,7 @@ export async function prove(root: string, finding: Finding, commands: Commands, 
   if (!finding.test) return { reason: 'no-test', output: '' };
   const now = copy(root);
   const fixed = copy(root);
-  const result = (reason: Reason, output = ''): Proof => ({ reason, output: output.trim().slice(-4000) });
+  const result = (reason: Reason, output = ''): Proof => ({ reason, output: tidy(output) });
   try {
     const { file, code } = finding.test;
     if (!write(now, file, code)) return result('bad-test');

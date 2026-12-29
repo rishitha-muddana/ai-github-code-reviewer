@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { build, ids, key, keyTest } from '../exam/build.ts';
-import { passes, prove, run, type Commands } from '../src/prove.ts';
+import { passes, prove, run, tidy, type Commands } from '../src/prove.ts';
 import type { Edit, Finding } from '../src/types.ts';
 
 const commands: Commands = { testOne: 'node --test {file}', testAll: 'npm test', seconds: 30 };
@@ -19,6 +19,16 @@ test('every bug in the exam can be proven', async () => {
     const proof = await prove(build(id, place()), finding(keyTest(id), key(id).fix!), commands);
     assert.equal(proof.reason, 'proven', `${id}: ${proof.reason}`);
   }
+});
+
+test('keeps what a test says about the bug and drops the rest', () => {
+  const printed = [
+    '✖ the gate opens (229.1ms)', 'ℹ tests 1', 'ℹ duration_ms 272.9', '',
+    "  'S1-B2' !== 'S1-C4'",
+    '      at TestContext.<anonymous> (file:///tmp/review-hOEugr/test/seat.test.js:21:10)',
+    '      at Test.run (node:internal/test_runner/test:1432:25)',
+  ].join('\n');
+  assert.equal(tidy(printed), "✖ the gate opens\n\n  'S1-B2' !== 'S1-C4'\n      at TestContext.<anonymous> (test/seat.test.js:21:10)");
 });
 
 test('a test that passes proves nothing', async () => {
