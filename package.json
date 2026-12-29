@@ -11,7 +11,8 @@
     "test": "node --test \"test/*.test.ts\"",
     "types": "tsc --noEmit",
     "exam:key": "node exam/check-key.ts",
-    "exam:score": "node exam/score.ts && node exam/score-real.ts"
+    "exam:score": "node exam/score.ts && node exam/score-real.ts",
+    "mine": "node exam/mine.ts"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

@@ -1,0 +1,198 @@
+[
+  {
+    "id": "junkmonster",
+    "name": "Junk Monster",
+    "about": "a game that cleans up your files",
+    "repo": "rishitha-muddana/junkmonster",
+    "site": "https://rishitha-muddana.github.io/junkmonster/",
+    "before": "d1bfaf7fefa16222f866b039eae15bfde22bb18a",
+    "testOne": "node --test {file}",
+    "testAll": "npm test",
+    "bugs": [
+      {
+        "fixedIn": "d4cdf2f",
+        "title": "A file and its only copy can both end up in the trash",
+        "file": "src/rooms.js",
+        "line": 87,
+        "why": "The app promises that the original stays. But comparing two big files takes a while, and you can switch monsters in the meantime. Feed the original to the dragon while the chest is still comparing, and both go.",
+        "test": {
+          "file": "test/last-copy.test.js",
+          "code": "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { makeRooms } from '../src/rooms.js';\n\nconst file = (name) => ({ path: `/home/me/${name}`, root: '/home/me', size: 5e9, mtimeMs: 1, birthMs: 1, dev: 1, ino: name.length });\n\ntest('the original stays while its copy is being eaten', async () => {\n  const original = file('film.mov'), copy = file('film (1).mov'), there = new Set([original.path, copy.path]);\n  let compared;\n  const doing = {\n    scan: async () => ({ files: [original, copy], unread: 0 }),\n    findCopies: async () => [{ file: copy, original }],\n    listPrograms: async () => [],\n    unchanged: async (f) => there.has(f.path),\n    identical: () => new Promise((done) => (compared = done)), // two big files take a while\n    moveToTrash: async (path) => (there.delete(path), {}),\n  };\n  const { rooms } = makeRooms(['/home/me'], { doing }), [copies, biggest] = [await rooms[1].items, await rooms[2].items];\n  const turn = () => new Promise((done) => setImmediate(done));\n\n  const chest = rooms[1].feed(copies[0]).catch(() => {});\n  await turn();\n  const dragon = rooms[2].feed(biggest[0]).catch(() => {});\n  await turn();\n  compared(true);\n  await Promise.all([chest, dragon]);\n  assert.notEqual(there.size, 0, 'the original and its only copy are both in the trash');\n});\n"
+        },
+        "fix": [
+          {
+            "file": "src/rooms.js",
+            "find": "  const eaten = new Map(); // path of a file in the trash -> the receipt to get it back\n",
+            "replace": "  const eaten = new Map(); // path of a file in the trash -> the receipt to get it back\n  const staying = [], leaving = new Set(); // originals whose copy is being eaten, and files the dragon is eating\n"
+          },
+          {
+            "file": "src/rooms.js",
+            "find": "      if (!(await doing.unchanged(item.file))) throw new Error('it has changed since I looked');\n      if (!(await doing.unchanged(item.original)) || !(await doing.identical(item.file.path, item.original.path)))\n        throw new Error(\"the original has changed, so this isn't a copy any more\");\n      return files.eat(item);\n",
+            "replace": "      if (leaving.has(item.original.path)) throw new Error('the original is being eaten right now');\n      staying.push(item.original.path);\n      try {\n        if (!(await doing.unchanged(item.file))) throw new Error('it has changed since I looked');\n        if (!(await doing.unchanged(item.original)) || !(await doing.identical(item.file.path, item.original.path)))\n          throw new Error(\"the original has changed, so this isn't a copy any more\");\n        return await files.eat(item);\n      } finally {\n        staying.splice(staying.indexOf(item.original.path), 1);\n      }\n"
+          },
+          {
+            "file": "src/rooms.js",
+            "find": "    async feed(item) {\n      if (!(await doing.unchanged(item.file))) throw new Error('it has changed since I looked');\n      return files.eat(item);\n    },\n",
+            "replace": "    async feed(item) {\n      if (staying.includes(item.file.path)) throw new Error('its copy is being eaten right now');\n      leaving.add(item.file.path);\n      try {\n        if (!(await doing.unchanged(item.file))) throw new Error('it has changed since I looked');\n        return await files.eat(item);\n      } finally {\n        leaving.delete(item.file.path);\n      }\n    },\n"
+          }
+        ]
+      },
+      {
+        "fixedIn": "d4cdf2f",
+        "title": "It says “this is your last one” when it isn’t",
+        "file": "src/rooms.js",
+        "line": 115,
+        "why": "The warning checks if any copy was eaten, not if all of them were. With two copies, feeding it one is enough to set it off.",
+        "test": {
+          "file": "test/last-one.test.js",
+          "code": "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { makeRooms } from '../src/rooms.js';\n\nconst file = (name) => ({ path: `/home/me/${name}`, root: '/home/me', size: 5e9, mtimeMs: 1, birthMs: 1, dev: 1, ino: name.length });\n\ntest('it is only your last one when every copy is gone', async () => {\n  const original = file('film.mov'), copies = [file('film (1).mov'), file('film (22).mov')];\n  const doing = {\n    scan: async () => ({ files: [original, ...copies], unread: 0 }),\n    findCopies: async () => copies.map((copy) => ({ file: copy, original })),\n    listPrograms: async () => [],\n    unchanged: async () => true,\n    identical: async () => true,\n    moveToTrash: async () => ({}),\n  };\n  const { rooms } = makeRooms(['/home/me'], { doing }), [list, [film]] = [await rooms[1].items, await rooms[2].items];\n  await rooms[1].feed(list[0]);\n  assert.doesNotMatch(rooms[2].ask(film), /last one/, 'there is still another copy');\n  await rooms[1].feed(list[1]);\n  assert.match(rooms[2].ask(film), /last one/);\n});\n"
+        },
+        "fix": [
+          {
+            "file": "src/rooms.js",
+            "find": "        lastOne: () => [...extra.values()].some((c) => c.original.path === file.path && eaten.has(c.file.path)),",
+            "replace": "        lastOne: () => {\n          const its = [...extra.values()].filter((c) => c.original.path === file.path);\n          return its.length > 0 && its.every((c) => eaten.has(c.file.path));\n        },"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "agenda",
+    "name": "Agenda",
+    "about": "an AI agent that takes a bakery’s orders",
+    "repo": "rishitha-muddana/agenda-order-agent",
+    "site": "https://rishitha-muddana.github.io/agenda-order-agent/",
+    "before": "e198e61",
+    "testOne": "npx tsx --test {file}",
+    "testAll": "npm test",
+    "bugs": [
+      {
+        "fixedIn": "86e7725",
+        "title": "A paid order never gets made",
+        "file": "lib/loop.ts",
+        "line": 131,
+        "why": "A customer pays. Then the oven breaks and the delivery is cancelled. Agenda finds another oven, forgets the ingredients, and still says the order is on track.",
+        "test": {
+          "file": "tests/two-problems.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { asks } from '../lib/loop'\nimport { quoted } from '../lib/state'\nimport { Shop } from './helpers'\n\ntest('an order with two problems at once still gets made', () => {\n  const shop = new Shop()\n  shop.say('60 cupcakes for Saturday').customer({ type: 'pay', order: shop.order.id })\n  shop.owner({ type: 'break', what: 'oven' }).owner({ type: 'break', what: 'supplier' })\n  for (let i = 0; i < 5 && asks(shop.s).length; i++) shop.owner({ type: 'approve', kind: 'fix', order: shop.order.id })\n  while (shop.s.day < quoted(shop.order)!.due) shop.tomorrow()\n  assert.equal(shop.order.status, 'delivered')\n})\n"
+        },
+        "fix": [
+          {
+            "file": "lib/loop.ts",
+            "find": "      if (!o.fix) {\n        const swap",
+            "replace": "      // A rented oven doesn't bring the ingredients\n      if (o.fix?.kind !== 'supplier') {\n        const swap"
+          }
+        ]
+      },
+      {
+        "fixedIn": "86e7725",
+        "title": "It spends $233 after an OK for $43",
+        "file": "lib/state.ts",
+        "line": 131,
+        "why": "The owner approves one offer, and the customer asks for a different day. The new offer costs far more, but the old OK still counts, so it goes out without asking.",
+        "test": {
+          "file": "tests/second-approval.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { asks } from '../lib/loop'\nimport { quoted } from '../lib/state'\nimport { Shop } from './helpers'\n\ntest('an OK for one offer does not cover a dearer one', () => {\n  const shop = new Shop()\n  shop.say('241 cookies for Saturday')\n  const id = shop.order.id\n  if (asks(shop.s).length) shop.owner({ type: 'approve', kind: 'order', order: id })\n  const agreed = quoted(shop.order)!.spend\n  shop.customer({ type: 'pushback', order: id })\n  const { spend } = quoted(shop.order)!\n  assert.ok(spend <= agreed || asks(shop.s).length, `offered to spend ${spend / 100} dollars after an OK for ${agreed / 100}`)\n})\n"
+        },
+        "fix": [
+          {
+            "file": "lib/state.ts",
+            "find": "      need().pushback = true\n",
+            "replace": "      // An OK covers one offer. The next one can cost far more.\n      Object.assign(need(), { pushback: true, approved: false })\n"
+          }
+        ],
+        "turnedDown": [
+          {
+            "why": "It used an order where the second offer is cheaper, so there was nothing to show.",
+            "test": {
+              "file": "tests/second-approval.test.ts",
+              "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { needsOk } from '../lib/decide'\nimport { quoted } from '../lib/state'\nimport { Shop } from './helpers'\n\ntest('an OK for one offer does not cover a dearer one', () => {\n  const shop = new Shop()\n  shop.owner({ type: 'limit', amount: 10_00 }).say('60 cupcakes for Saturday')\n  const id = shop.order.id\n  shop.owner({ type: 'approve', kind: 'order', order: id })\n  const agreed = quoted(shop.order)!.spend\n  shop.customer({ type: 'pushback', order: id })\n  const now = quoted(shop.order)!\n  assert.ok(now.spend <= agreed || !needsOk(shop.s, now), `offered to spend ${now.spend / 100} dollars after an OK for ${agreed / 100}`)\n})\n"
+            }
+          },
+          {
+            "why": "That order never gets a second offer, so the test failed even with the fix.",
+            "test": {
+              "file": "tests/second-approval.test.ts",
+              "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { asks } from '../lib/loop'\nimport { quoted } from '../lib/state'\nimport { Shop } from './helpers'\n\ntest('an OK for one offer does not cover a dearer one', () => {\n  const shop = new Shop()\n  shop.say('130 cupcakes for Friday')\n  const id = shop.order.id\n  if (asks(shop.s).length) shop.owner({ type: 'approve', kind: 'order', order: id })\n  const agreed = quoted(shop.order)!.spend\n  shop.customer({ type: 'pushback', order: id })\n  const { spend } = quoted(shop.order)!\n  assert.ok(spend <= agreed || asks(shop.s).length, `offered to spend ${spend / 100} dollars after an OK for ${agreed / 100}`)\n})\n"
+            }
+          }
+        ]
+      },
+      {
+        "fixedIn": "86e7725",
+        "title": "It bakes with ingredients that haven’t arrived",
+        "file": "lib/loop.ts",
+        "line": 127,
+        "why": "The delivery date is set when the offer goes out, not when the customer pays. If they pay two days later, the delivery is already in the past, so it counts as here.",
+        "test": {
+          "file": "tests/late-payment.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { addDays } from '../lib/format'\nimport { suppliers } from '../lib/shop'\nimport { Shop } from './helpers'\n\ntest('supplies take a day from when they are ordered', () => {\n  const shop = new Shop()\n  shop.say('60 cupcakes for Saturday')\n  shop.tomorrow()\n  shop.customer({ type: 'pay', order: shop.order.id })\n  const { supplier, arrives } = shop.order.purchase!\n  assert.equal(arrives, addDays(shop.s.day, suppliers[supplier].days))\n})\n"
+        },
+        "fix": [
+          {
+            "file": "lib/loop.ts",
+            "find": "    if (s.day > q.bakeDay) return { type: 'quote.closed'",
+            "replace": "    // Supplies are ordered once the deposit is paid, and they need time to get here.\n    if (s.day > addDays(q.bakeDay, q.buy ? -suppliers[q.buy.supplier].days : 0)) return { type: 'quote.closed'"
+          },
+          {
+            "file": "lib/loop.ts",
+            "find": "purchase: q.buy }",
+            "replace": "purchase: { ...q.buy, arrives: addDays(s.day, suppliers[q.buy.supplier].days) } }"
+          },
+          {
+            "file": "lib/loop.ts",
+            "find": "import { count, money, weekday, when } from './format'",
+            "replace": "import { addDays, count, money, weekday, when } from './format'"
+          }
+        ]
+      },
+      {
+        "fixedIn": "a8208fe",
+        "title": "It reads “two hundred cookies” as 2",
+        "file": "lib/understand.ts",
+        "line": 67,
+        "why": "It knows “a hundred”, but not “two hundred”, so it stops at the first number. Then it asks a big customer if they’d like the smallest box.",
+        "test": {
+          "file": "tests/hundreds.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { understand } from '../lib/understand'\n\ntest('reads two hundred as 200', () => {\n  assert.equal(understand('two hundred cookies for Saturday', '2026-06-11').qty, 200)\n  assert.equal(understand('one hundred cupcakes for Friday', '2026-06-11').qty, 100)\n})\n"
+        },
+        "fix": [
+          {
+            "file": "lib/understand.ts",
+            "find": "const num = `",
+            "replace": "const below100 = Object.keys(words).filter((w) => words[w] < 100).join('|')\nconst num = `"
+          },
+          {
+            "file": "lib/understand.ts",
+            "find": "      String(words[a] + words[b]),\n    )\n",
+            "replace": "      String(words[a] + words[b]),\n    )\n    .replace(new RegExp(`\\\\b(a|${below100}) hundred(?: and)?(?: (\\\\d{1,2}|${below100}))?\\\\b`, 'g'), (_, a, b) =>\n      String((words[a] ?? 1) * 100 + (b ? words[b] ?? Number(b) : 0)),\n    )\n"
+          }
+        ]
+      },
+      {
+        "fixedIn": "a8208fe",
+        "title": "It reads “maybe 24 cookies” as May 24",
+        "file": "lib/understand.ts",
+        "line": 32,
+        "why": "Any word that starts like a month counts as one. The date is wrong by a year, and the number of cookies is lost.",
+        "test": {
+          "file": "tests/maybe.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { understand } from '../lib/understand'\n\ntest('words that only start like a month are not dates', () => {\n  assert.deepEqual(understand('Maybe 24 cookies for Saturday?', '2026-06-11'), { product: 'cookie', qty: 24, due: '2026-06-13' })\n  assert.deepEqual(understand('24 cookies for Sept. 5', '2026-06-11'), { product: 'cookie', qty: 24, due: '2026-09-05' })\n})\n"
+        },
+        "fix": [
+          {
+            "file": "lib/understand.ts",
+            "find": "`\\\\b(${months.map((x) => x.slice(0, 3)).join('|')})[a-z]*\\\\.? (\\\\d{1,2})(st|nd|rd|th)?\\\\b`",
+            "replace": "`\\\\b(${months.join('|')}|sept|${months.map((x) => x.slice(0, 3)).join('|')})\\\\.? (\\\\d{1,2})(st|nd|rd|th)?\\\\b`"
+          },
+          {
+            "file": "lib/understand.ts",
+            "find": "months.findIndex((x) => x.startsWith(m![1])) + 1",
+            "replace": "months.findIndex((x) => x.startsWith(m![1].slice(0, 3))) + 1"
+          }
+        ]
+      }
+    ]
+  }
+]
