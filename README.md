@@ -129,10 +129,10 @@ It compares your latest commit with `main` and prints the review. It also runs y
 
 ```mermaid
 flowchart LR
-  A([/review]) --> B[Start<br>reads the pull request]
-  B --> C[Think<br>AI reads the project,<br>writes tests and fixes]
-  C --> D[Prove<br>runs the tests]
-  D --> E[Post<br>writes one comment]
+  A(["/review"]) --> B["Start<br>reads the pull request"]
+  B --> C["Think<br>AI reads the project,<br>writes tests and fixes"]
+  C --> D["Prove<br>runs the tests"]
+  D --> E["Post<br>writes one comment"]
 ```
 
 1. **Start.** Reads the pull request and what the last review said.
