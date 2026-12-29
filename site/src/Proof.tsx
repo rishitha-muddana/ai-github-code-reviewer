@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Finding } from './data.ts';
+import type { Finding, Saved } from './data.ts';
 import { runTest, type Result } from './run.ts';
 import { Code, moveLeft, Words } from './text.tsx';
 
@@ -18,7 +18,6 @@ function Outcome({ state, waiting }: { state: State; waiting: string }) {
 }
 
 type Test = Finding['test'];
-type Saved = { note: string; before: string; after: string };
 type Props = {
   finding: Finding;
   code: Record<string, string>;

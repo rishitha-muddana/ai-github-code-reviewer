@@ -63,7 +63,7 @@ function Explorer() {
         </section>
         <section>
           <h3>January’s version <span className={`verdict ${tone}`}>{verdict}</span></h3>
-          <div className="scroll"><Review text={change.january.review} /></div>
+          <div className="scroll" tabIndex={0}><Review text={change.january.review} /></div>
         </section>
       </div>
       <h3 className="new">New version {change.finding ? <span className="verdict good">Found and proven</span> : <span className="verdict good">Found nothing, which is right</span>}</h3>
@@ -74,7 +74,7 @@ function Explorer() {
 }
 
 const Mine = ({ app, bug }: { app: MyApp; bug: Bug }) => (
-  <Proof finding={bug} code={app.code} test={bug.run.test} fixed={bug.run.fixed} names={['Before the fix', 'After the fix']} />
+  <Proof finding={bug} code={app.code} test={bug.run?.test} fixed={bug.run?.fixed ?? {}} saved={bug.saved} names={['Before the fix', 'After the fix']} />
 );
 
 function MyBugs() {
@@ -84,7 +84,7 @@ function MyBugs() {
     <section className="look" id="mine">
       <div className="wrap">
         <h2>All {all.length} were in apps that people could already use</h2>
-        <p className="lead">Pick one and run its test. It uses the app’s real code, from just before the fix.</p>
+        <p className="lead">Pick one and run its test. It uses the app’s real code, from before the fix.</p>
         <div className="explorer">
           <label>Bug
             <select value={title} onChange={(event) => setTitle(event.target.value)}>
@@ -95,13 +95,14 @@ function MyBugs() {
           <p className="links"><a href={app.site}>Open {app.name}</a><a href={`https://github.com/${app.repo}/commit/${bug.fixedIn}`}>See the fix</a></p>
           {bug.turnedDown.length > 0 && (
             <div className="also">
-              <p><b>The first {bug.turnedDown.length} tests for this bug were turned down.</b> The AI was sure about the bug, but it hadn’t shown it yet:</p>
+              <p><b>{bug.turnedDown.length === 1 ? 'The first try for this bug was' : `The first ${bug.turnedDown.length} tries for this bug were`} turned down.</b> The AI was sure about the bug, but it hadn’t proven it yet:</p>
               <ul>{bug.turnedDown.map((one) => <li key={one.why}>{one.why}</li>)}</ul>
-              <p>The next test proved it. So “not proven” can also mean the test picked a bad example.</p>
+              <p>The next try proved it. So “not proven” can also mean that the test or the fix was wrong.</p>
             </div>
           )}
         </div>
-        <p className="after">All {all.length} are fixed now. Claude read the code and wrote these tests, because I haven’t connected a live OpenAI key yet, and the reviewer’s proof step ran them. It also read the main code of <a href="https://rishitha-muddana.github.io/Exposure/">Exposure</a> and <a href="https://rishitha-muddana.github.io/revenue-assurance/">Revenue Assurance</a>, two more of my apps, and found nothing there. A later check of their web pages turned up one small bug in each, and those are fixed too.</p>
+        <p className="after">All {all.length} are fixed now. I haven’t connected a live OpenAI key yet, so Claude looked for the bugs and wrote these tests and fixes, and the reviewer’s proof step ran them. The first 7 came from reading the code of two apps. The rest came from checking all my apps again, this time with thousands of random orders, sentences and files too.</p>
+        <p className="gap">That check also found bugs that need a real browser to show, like a “Try again” button that did nothing. Those are fixed and tested in each app, but they didn’t go through this proof step, so they aren’t counted here.</p>
       </div>
     </section>
   );
@@ -143,7 +144,7 @@ export function App() {
         <div className="wrap">
           <nav><b>AI GitHub Code Reviewer</b><a href={CODE}>Code on GitHub</a></nav>
           <h1>An AI code reviewer that has to prove its point.</h1>
-          <p className="lead">I build a lot of apps on my own, and nobody else checks my code. So I built a reviewer that can’t just say something is broken. It has to show it, with a test that fails and a fix that makes it pass. It found {all.length} real bugs in my live apps.</p>
+          <p className="lead">I build a lot of apps on my own, and nobody else checks my code. So I built a reviewer that can’t just say something is broken. It has to show it, with a test that fails and a fix that makes it pass. It has proven {all.length} real bugs in my live apps.</p>
           <div className="bench">
             <p className="which">Found in <b>{first.app.name}</b>, {first.app.about}</p>
             <Mine {...first} />
@@ -205,7 +206,7 @@ export function App() {
             <li>Every finding in the exam was right the first time, so the proof step never had to reject one there. That gain came from reading the whole project.</li>
             <li>The exam projects are tiny, and I wrote the bugs with Claude’s help. Claude also played both reviewers, in separate sessions that never saw the answers.</li>
             <li>I tested one AI, Claude Opus 5.6. January’s version was built for a smaller, older one, so it probably did worse back then.</li>
-            <li>I haven’t run it with a live OpenAI key yet. Claude read my apps and wrote the tests and fixes, and the reviewer’s proof step ran them. The example pull request used an answer saved from the exam.</li>
+            <li>I haven’t run it with a live OpenAI key yet. Claude looked for the bugs in my apps and wrote the tests and fixes, and the reviewer’s proof step ran them. The example pull request used an answer saved from the exam.</li>
             <li>A proven bug can still be a wrong guess about what the author wanted. A person should always decide.</li>
           </ul>
         </section>

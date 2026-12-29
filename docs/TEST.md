@@ -92,7 +92,16 @@ Either one found it in 10 of the 14.
 
 ## My own apps
 
-The exam has bugs that I planted. I also wanted to know if it finds ones that nobody knew about, so it has read four of my live apps so far.
+The exam has bugs that I planted. I also wanted to know if it finds ones that nobody knew about, so all eight of my live apps have been checked.
+
+This was a bit different from a review on GitHub:
+
+- **Claude played the AI,** because I had no OpenAI key there. It read whole files instead of the changes in one pull request.
+- **The proof step is the real one.** It's the same code that runs on GitHub, with each app's own tests.
+
+### Round 1: reading the code
+
+Claude read the main code of four apps.
 
 | App | What it read | Bugs proven |
 | --- | --- | ---: |
@@ -101,23 +110,34 @@ The exam has bugs that I planted. I also wanted to know if it finds ones that no
 | [Exposure](https://github.com/rishitha-muddana/Exposure) | The main money math and the headline feed | 0 |
 | [Revenue Assurance](https://github.com/rishitha-muddana/revenue-assurance) | The check, the API and the repair code | 0 |
 
-This was a bit different from a review on GitHub:
+### Round 2: trying everything
 
-- **Claude played the AI,** because I had no OpenAI key there. It read whole files instead of the changes in one pull request.
-- **The proof step is the real one.** It's the same code that runs on GitHub, with each app's own tests.
+Reading alone had missed a lot, so the second round also ran the apps. It made up thousands of orders, sentences, bakery days and odd files, and looked for anything that broke a simple rule, like "the oven can't be booked twice".
 
-The two zeros are only about the code in that table. A later check of the web pages of those two apps turned up one small bug in each: a [link that broke after a refresh](https://github.com/rishitha-muddana/Exposure/commit/e3bf196) and an [Undo button that was ignored](https://github.com/rishitha-muddana/revenue-assurance/commit/04b06b1). They didn't go through the proof step, so they aren't in the 7.
+| App | Bugs proven |
+| --- | ---: |
+| [Agenda](https://github.com/rishitha-muddana/agenda-order-agent) | 3 |
+| [Try First](https://github.com/rishitha-muddana/tryfirst), tests plans before you trust them | 3 |
+| [AI Data Profiler](https://github.com/rishitha-muddana/ai-data-profiler), describes a table to an AI | 2 |
+| [Junk Monster](https://github.com/rishitha-muddana/junkmonster) | 1 |
+| [Pixel Downloads](https://github.com/rishitha-muddana/pixel-downloads), draws your downloads | 1 |
+
+The biggest surprise was Agenda. It had already been read once, but of 152,880 made-up orders, it misread 44%. "A birthday cake for my 7 year old" became 7 cakes. The new version reads them all correctly.
+
+These 10 are examples, not everything that was found. Try First had many more misread sentences, for instance, and one fix often covers several. Bugs that need a real browser to show didn't go through the proof step either, like [a "Try again" button that did nothing](https://github.com/rishitha-muddana/pixel-downloads/commit/b6fd378) or [a link in Exposure that broke after a refresh](https://github.com/rishitha-muddana/Exposure/commit/e3bf196). Those are fixed and tested in each app.
 
 ### What happened
 
-All 7 bugs were proven: the test fails on the old code and passes with the fix, and the app's other tests still pass. Agenda's browser tests aren't part of that, but they passed too once the fixes were in.
+All 17 bugs were proven: the test fails on the old code and passes with the fix, and the app's other tests still pass. For some, the fix here is a short version of the real one, which is linked on the page.
 
-Two tests were turned down, both for the bug where Agenda spends more than the owner agreed to:
+Four first tries were turned down:
 
-1. The first used an order where the new offer is cheaper. The test passed on the old code, so there was nothing to show.
-2. The second used an order that never gets a new offer. The test failed even with the fix.
+1. **$233 after an OK for $43:** the first test used an order where the new offer is cheaper, so there was nothing to show.
+2. **The same bug:** the second test used an order that never gets a new offer, so it failed even with the fix.
+3. **A store that closes at 9:** the first test looked for a stop called "groceries", but the app calls it "grocery store". So it failed even with the fix.
+4. **Names and salaries in a small table:** the first fix also changed what the AI is told about big tables, and one of the app's own tests noticed.
 
-The third test, with a bigger order, proved it. So the proof step can turn down a bug that is real.
+All four were for real bugs, and the next try proved each one. So the proof step can turn down a bug that is real.
 
 Everything is in [`exam/mine.json`](../exam/mine.json), and what happened when it ran is in [`results/mine.json`](../results/mine.json).
 
@@ -137,7 +157,7 @@ These need no API key:
 npm ci
 npm run exam:key      # runs the answer key
 npm run exam:score    # scores the saved answers
-npm run mine          # downloads my two apps and proves the 7 bugs
+npm run mine          # downloads my five apps and proves the 17 bugs
 ```
 
 This asks January's code to review the exam with `gpt-4.1-mini`, the model it was written for. It needs an OpenAI key, and that model shuts down on January 14, 2027:

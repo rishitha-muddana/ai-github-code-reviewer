@@ -4,19 +4,29 @@
   This downloads the apps as they were before the fixes, puts every bug through the proof step, and
   saves the results with the code that the page needs to run the tests. Usage: npm run mine
 */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { join, posix } from 'node:path';
 import { prove, type Commands } from '../src/prove.ts';
-import type { Finding } from '../src/types.ts';
+import type { Finding, Proof } from '../src/types.ts';
 import { EXAM, WORK } from './build.ts';
 
 type Test = NonNullable<Finding['test']>;
-type Bug = Finding & { test: Test; fixedIn: string; turnedDown?: { why: string; test: Test }[] };
-type App = { id: string; name: string; about: string; repo: string; site: string; before: string; testOne: string; testAll: string; bugs: Bug[] };
+// `turnedDown` has earlier tries, with the test or the fix that didn't work. `saved` is what happened, in words,
+// for a test that can't run in a browser.
+type Bug = Finding & { test: Test; fixedIn: string; turnedDown?: { why: string; test?: Test; fix?: Finding['fix'] }[]; saved?: { note: string; before: string; after: string } };
+type App = {
+  id: string; name: string; about: string; repo: string; site: string; before: string; testOne: string; testAll: string; bugs: Bug[];
+  // A command that works when the app's tests can run here, and what to install when it doesn't
+  needs?: [string, string];
+};
 
 const apps = JSON.parse(readFileSync(join(EXAM, 'mine.json'), 'utf8')) as App[];
+type Shown = Bug & Proof & { turnedDown: { why: string; reason: string }[]; run?: { test: Test; fixed: Record<string, string> } };
+type Result = Omit<App, 'bugs'> & { bugs: Shown[]; code: Record<string, string> };
+const RESULTS = join(EXAM, '../results/mine.json');
+const last = JSON.parse(readFileSync(RESULTS, 'utf8')) as Result[];
 
 // Browsers can't run TypeScript or guess file endings, so this takes out the types and spells out the names
 function plain(file: string, code: string, exists: (path: string) => boolean): { code: string; uses: string[] } {
@@ -33,12 +43,17 @@ function plain(file: string, code: string, exists: (path: string) => boolean): {
   };
 }
 
-const out = [];
+const out: Result[] = [];
 for (const app of apps) {
+  if (app.needs && spawnSync('sh', ['-c', app.needs[0]]).status !== 0) {
+    console.log(`skipped  ${app.name}: it needs ${app.needs[1]}. Its last result stays.`);
+    out.push(...last.filter((one) => one.id === app.id));
+    continue;
+  }
   const root = join(WORK, app.id);
   if (!existsSync(root)) execFileSync('git', ['clone', '-q', `https://github.com/${app.repo}.git`, root], { stdio: 'inherit' });
   execFileSync('git', ['checkout', '-q', '--force', app.before], { cwd: root });
-  if (!existsSync(join(root, 'node_modules'))) execFileSync('npm', ['ci', '--silent', '--ignore-scripts'], { cwd: root, stdio: 'inherit' });
+  if (existsSync(join(root, 'package.json')) && !existsSync(join(root, 'node_modules'))) execFileSync('npm', ['ci', '--silent', '--ignore-scripts'], { cwd: root, stdio: 'inherit' });
 
   const commands: Commands = { testOne: app.testOne, testAll: app.testAll, seconds: 120 };
   const exists = (path: string) => existsSync(join(root, path));
@@ -49,17 +64,21 @@ for (const app of apps) {
     code[file] = one.code;
     one.uses.forEach(add);
   };
-  const bugs = [];
+  const bugs: Result['bugs'] = [];
   for (const { turnedDown = [], ...bug } of app.bugs) {
     const proof = await prove(root, bug, commands);
     console.log(`${proof.reason === 'proven' ? 'proven' : `NOT PROVEN (${proof.reason})`}  ${app.name}: ${bug.title}`);
     if (proof.reason !== 'proven') process.exitCode = 1;
     const earlier = [];
-    for (const { why, test } of turnedDown) {
-      const { reason } = await prove(root, { ...bug, test }, commands);
-      console.log(`  an earlier test for it was turned down: ${reason}`);
+    for (const { why, ...changed } of turnedDown) {
+      const { reason } = await prove(root, { ...bug, ...changed }, commands);
+      console.log(`  an earlier try for it was turned down: ${reason}`);
       if (reason === 'proven') process.exitCode = 1;
-      earlier.push({ why, test, reason });
+      earlier.push({ why, ...changed, reason });
+    }
+    if (bug.saved) {
+      bugs.push({ ...bug, ...proof, turnedDown: earlier });
+      continue;
     }
     const test = plain(bug.test.file, bug.test.code, exists);
     test.uses.forEach(add);
@@ -73,6 +92,6 @@ for (const app of apps) {
   }
   out.push({ ...app, bugs, code });
 }
-writeFileSync(join(EXAM, '../results/mine.json'), `${JSON.stringify(out, null, 1)}\n`);
+writeFileSync(RESULTS, `${JSON.stringify(out, null, 1)}\n`);
 const all = out.flatMap((app) => app.bugs);
-console.log(`${all.filter((bug) => bug.reason === 'proven').length} of ${all.length} bugs proven, ${all.flatMap((bug) => bug.turnedDown).length} earlier tests turned down`);
+console.log(`${all.filter((bug) => bug.reason === 'proven').length} of ${all.length} bugs proven, ${all.flatMap((bug) => bug.turnedDown).length} earlier tries turned down`);

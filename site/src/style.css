@@ -102,6 +102,7 @@ tbody th { font-weight: 700; } tbody th span { display: block; font-weight: 400;
 .also { margin-top: 16px; max-width: 76ch; }
 .also ul { margin: 8px 0; padding-left: 22px; display: grid; gap: 5px; }
 .explorer > .proof { margin-top: 20px; } p.links { font-size: 16px; margin-top: 14px; }
+.after + .gap { margin-top: 14px; }
 .after { margin-top: 26px; max-width: 66ch; }
 .links { display: flex !important; gap: 16px; font-size: 15px; margin-top: 5px; }
 .jobs { max-width: 760px; } .jobs td { color: var(--quiet); } .jobs .yes { color: var(--ink); font-weight: 750; }

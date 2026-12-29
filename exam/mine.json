@@ -54,6 +54,34 @@
             "replace": "        lastOne: () => {\n          const its = [...extra.values()].filter((c) => c.original.path === file.path);\n          return its.length > 0 && its.every((c) => eaten.has(c.file.path));\n        },"
           }
         ]
+      },
+      {
+        "fixedIn": "f428f99",
+        "title": "It can miss a copy on Windows",
+        "file": "src/files.js",
+        "line": 154,
+        "why": "Windows gives each file a number, and it can be too long for JavaScript to hold exactly. Two copies made one after the other can end up with the same number, so the app takes them for one file with two names.",
+        "test": {
+          "file": "test/same-number.test.js",
+          "code": "import assert from 'node:assert/strict';\nimport { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';\nimport { tmpdir } from 'node:os';\nimport { basename, join } from 'node:path';\nimport { test } from 'node:test';\nimport { findCopies, scan } from '../src/files.js';\n\ntest('two copies are found when Windows gives them numbers that look the same', async () => {\n  const folder = mkdtempSync(join(tmpdir(), 'copies-'));\n  for (const name of ['trip.zip', 'trip (1).zip']) {\n    writeFileSync(join(folder, name), Buffer.alloc(200_000, 'same'));\n    utimesSync(join(folder, name), 1e9, 1e9);\n  }\n  const { files } = await scan([folder]);\n  // Two neighbours on a Windows disk: 900 is how often the spot was used, 1001 and 1002 are the spots\n  files.forEach((file, i) => { file.ino = Number((900n << 48n) | (1001n + BigInt(i))); });\n  assert.equal(files[0].ino, files[1].ino);\n\n  assert.deepEqual((await findCopies(files)).map((copy) => basename(copy.file.path)), ['trip (1).zip']);\n});\n"
+        },
+        "fix": [
+          {
+            "file": "src/files.js",
+            "find": "dev: info.dev, ino: info.ino });",
+            "replace": "dev: info.dev, ino: info.ino, names: info.nlink });"
+          },
+          {
+            "file": "src/files.js",
+            "find": "  const seen = new Set(), separate = files.filter((f) => !seen.has(`${f.dev}:${f.ino}`) && seen.add(`${f.dev}:${f.ino}`));\n",
+            "replace": "  const seen = new Set(), separate = files.filter((f) => !(f.names > 1) || (!seen.has(`${f.dev}:${f.ino}`) && seen.add(`${f.dev}:${f.ino}`)));\n"
+          }
+        ],
+        "saved": {
+          "note": "This test makes real files, which browsers don’t allow. Here’s what happened when it ran in Node.",
+          "before": "Expected one copy, trip (1).zip\nFound none",
+          "after": "It finds trip (1).zip"
+        }
       }
     ]
   },
@@ -192,6 +220,280 @@
             "replace": "months.findIndex((x) => x.startsWith(m![1].slice(0, 3))) + 1"
           }
         ]
+      },
+      {
+        "fixedIn": "4737b03",
+        "title": "It reads “a cake for my 7 year old” as 7 cakes",
+        "file": "lib/understand.ts",
+        "line": 60,
+        "why": "It takes the first number in a message as the quantity, and only leaves out ones like “5th”. So an age becomes an order for $504.",
+        "test": {
+          "file": "tests/age.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { understand } from '../lib/understand'\n\ntest('an age is not a quantity', () => {\n  const order = understand('a birthday cake for my 7 year old on Saturday', '2026-06-11')\n  assert.deepEqual(order, { product: 'cake', qty: 1, due: '2026-06-13' })\n})\n"
+        },
+        "fix": [
+          {
+            "file": "lib/understand.ts",
+            "find": "  let text = rest.replace(/\\b\\d{1,3}(st|nd|rd|th)\\b/g, ' ')\n",
+            "replace": "  let text = rest.replace(/\\b\\d{1,3}(?:(st|nd|rd|th)|[ -]years?[ -]olds?)\\b/g, ' ')\n"
+          }
+        ]
+      },
+      {
+        "fixedIn": "4bfce34",
+        "title": "It books the same oven time twice",
+        "file": "lib/decide.ts",
+        "line": 189,
+        "why": "Ana’s cakes don’t fit on her day, so Agenda offers a later one. Meanwhile, Ben books the oven. When Ana insists, she gets her second offer, and it still counts on the time that Ben has now.",
+        "test": {
+          "file": "tests/oven-twice.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { ovenMinutes } from '../lib/shop'\nimport { Shop } from './helpers'\n\ntest('a second offer never uses oven time that someone else has', () => {\n  const shop = new Shop().say('3 cakes for Tuesday', 'ana').say('1 cake for Monday', 'ben')\n  const [ana] = shop.s.orders\n  shop.customer({ type: 'pushback', order: ana.id }, 'ana')\n\n  const tooFull = Object.entries(shop.s.ovenBooked).filter(([, minutes]) => minutes > ovenMinutes)\n  assert.deepEqual(tooFull, [])\n})\n"
+        },
+        "fix": [
+          {
+            "file": "lib/decide.ts",
+            "find": "export function counter(o: Order): number | null {\n",
+            "replace": "export function counter(s: State, o: Order): number | null {\n  // Someone else may have booked the oven in the meantime. This order's own time is free again.\n  const mine = o.options[o.quoted!]\n  const fits = (x: Option) =>\n    x.kitchen > 0 || ovenLeft(s, x.bakeDay) + (mine && !mine.kitchen && mine.bakeDay === x.bakeDay ? mine.oven : 0) >= x.oven\n"
+          },
+          {
+            "file": "lib/decide.ts",
+            "find": "x.due === o.request.due && !o.offered.includes(i))",
+            "replace": "x.due === o.request.due && !o.offered.includes(i) && fits(x))"
+          },
+          {
+            "file": "lib/loop.ts",
+            "find": "    if (o.pushback) {\n      const i = counter(o)\n",
+            "replace": "    if (o.pushback) {\n      const i = counter(s, o)\n"
+          },
+          {
+            "file": "lib/loop.ts",
+            "find": "      const i = counter(o)\n      if (i != null",
+            "replace": "      const i = counter(s, o)\n      if (i != null"
+          }
+        ]
+      },
+      {
+        "fixedIn": "4bfce34",
+        "title": "It promises the same ingredients to two customers",
+        "file": "lib/loop.ts",
+        "line": 72,
+        "why": "A big order waits for the owner’s OK. Meanwhile, another customer takes the ingredients it was counting on. After the OK, Agenda still follows the old plan and buys too little.",
+        "test": {
+          "file": "tests/ingredients-twice.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { asks } from '../lib/loop'\nimport { Shop } from './helpers'\n\ntest('an order that waited for an OK still gets all its ingredients', () => {\n  const shop = new Shop().say('400 cookies for Sunday', 'ana')\n  const [ana] = shop.s.orders\n  shop.say('3 cakes for tomorrow', 'ben')\n  shop.customer({ type: 'pay', order: shop.order.id }, 'ben')\n  while (asks(shop.s).length) shop.owner({ type: 'approve', kind: 'order', order: ana.id })\n  shop.customer({ type: 'pay', order: ana.id }, 'ana')\n\n  while (shop.s.day < '2026-06-14') shop.tomorrow()\n  const missing = Object.entries(shop.s.stock).filter(([, left]) => left < 0)\n  assert.deepEqual(missing, [])\n})\n"
+        },
+        "fix": [
+          {
+            "file": "lib/loop.ts",
+            "find": "    const x = o.options[o.pick]\n    if (needsOk",
+            "replace": "    // Another order may have taken the oven or the ingredients since this was planned\n    const now = decide(s, o)\n    if (JSON.stringify(now.options) !== JSON.stringify(o.options)) return { type: 'decision.made', order, ...now }\n    const x = o.options[o.pick]\n    if (needsOk"
+          },
+          {
+            "file": "lib/state.ts",
+            "find": "summary: e.summary, status: 'decided' })",
+            "replace": "summary: e.summary, status: 'decided', approved: false })"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tryfirst",
+    "name": "Try First",
+    "about": "a page that tests plans before you trust them",
+    "repo": "rishitha-muddana/tryfirst",
+    "site": "https://rishitha-muddana.github.io/tryfirst/",
+    "before": "89a6396",
+    "testOne": "npx tsx --test {file}",
+    "testAll": "npm test",
+    "bugs": [
+      {
+        "fixedIn": "2ce9993",
+        "title": "It thinks a store that “closes at 9” closed in the morning",
+        "file": "src/time/read.ts",
+        "line": 26,
+        "why": "For errands, any hour from 7 to 11 counts as morning. That’s right for leaving home, but not for closing. So it says an easy afternoon can’t be done.",
+        "test": {
+          "file": "tests/closing-time.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { read } from '../src/time/read.ts'\n\ntest('a store that closes at 9 closes in the evening', () => {\n  const plan = read('groceries and the post office, groceries closes at 9, leave at 2')!\n  const store = plan.sketch.tasks.find((task) => task.id === 'grocery store')!\n  assert.equal(store.closes! / 60, 21)\n})\n"
+        },
+        "fix": [
+          {
+            "file": "src/time/read.ts",
+            "find": "const s = STOPS.by.get(w.toLowerCase())!, t = minutes(h, m, half, about)\n",
+            "replace": "const closing = /^(?:cl|sh)/i.test(verb) && +h < 12\n      const s = STOPS.by.get(w.toLowerCase())!, t = minutes(h, m, half ?? (closing ? 'pm' : undefined), about)\n"
+          }
+        ],
+        "turnedDown": [
+          {
+            "why": "It looked for a stop called “groceries”, but the app calls it “grocery store”. So the test failed even with the fix.",
+            "test": {
+              "file": "tests/closing-time.test.ts",
+              "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { read } from '../src/time/read.ts'\n\ntest('a store that closes at 9 closes in the evening', () => {\n  const plan = read('groceries and the post office, groceries closes at 9, leave at 2')!\n  const groceries = plan.sketch.tasks.find((task) => task.id === 'groceries')!\n  assert.equal(groceries.closes! / 60, 21)\n})\n"
+            }
+          }
+        ]
+      },
+      {
+        "fixedIn": "e0ed149",
+        "title": "It counts “twenty-five boxes” as 5",
+        "file": "src/space/read.ts",
+        "line": 33,
+        "why": "It knows “twenty” and it knows “five”, but not the two together. So it only sees the part next to the boxes, and packs a van that’s nearly empty.",
+        "test": {
+          "file": "tests/twenty-five.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { read } from '../src/space/read.ts'\n\ntest('twenty-five boxes are 25 boxes', () => {\n  const [boxes] = read('twenty-five boxes, cargo van').lines\n  assert.deepEqual(boxes.count, [25, 25])\n})\n"
+        },
+        "fix": [
+          {
+            "file": "src/space/read.ts",
+            "find": "  const vehicle = vehicleIn(text)\n",
+            "replace": "  text = text.replace(/\\b(twenty|thirty|forty|fifty)[ -](one|two|three|four|five|six|seven|eight|nine)\\b/gi, (_, tens: string, ones: string) =>\n    String(NUMBERS[tens.toLowerCase()][0] + NUMBERS[ones.toLowerCase()][0]))\n  const vehicle = vehicleIn(text)\n"
+          }
+        ]
+      },
+      {
+        "fixedIn": "9c8e1b1",
+        "title": "It gives the couch’s size to the boxes",
+        "file": "src/space/read.ts",
+        "line": 50,
+        "why": "After each thing, it looks a few letters ahead for a size, and it can jump over the next thing on the way. So 25 boxes become as big as a couch, and the couch is gone.",
+        "test": {
+          "file": "tests/couch-size.test.ts",
+          "code": "import assert from 'node:assert/strict'\nimport { test } from 'node:test'\nimport { read } from '../src/space/read.ts'\n\ntest('a size belongs to the thing right before it', () => {\n  const { lines } = read('25 boxes and a couch 84 x 36 x 34, cargo van')\n  const couch = lines.find((line) => line.kind === 'couch')\n  assert.deepEqual(couch?.sizes[1], [84, 36, 34])\n})\n"
+        },
+        "fix": [
+          {
+            "file": "src/space/read.ts",
+            "find": "(?:[^,.;]{0,12}?${SIZE})?`",
+            "replace": "(?:(?:(?!\\\\sand\\\\s)[^,.;]){0,12}?${SIZE})?`"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pixel-downloads",
+    "name": "Pixel Downloads",
+    "about": "a browser extension that draws your downloads",
+    "repo": "rishitha-muddana/pixel-downloads",
+    "site": "https://rishitha-muddana.github.io/pixel-downloads/",
+    "before": "bdcb0b9",
+    "testOne": "node --test {file}",
+    "testAll": "node --test test/batch.test.js test/characters.test.js",
+    "bugs": [
+      {
+        "fixedIn": "b6fd378",
+        "title": "It still counts a file after you cancel it",
+        "file": "extension/batch.js",
+        "line": 114,
+        "why": "It adds up the sizes of every file, cancelled ones too. Cancel a big one, and the small one that’s left never seems to get anywhere.",
+        "test": {
+          "file": "test/cancelled.test.js",
+          "code": "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { toFile, wordsFor } from '../extension/batch.js';\n\nconst MB = 1024 ** 2;\n\ntest('a cancelled file is left out of the size', () => {\n  const files = [\n    toFile({ id: 1, filename: 'movie.mp4', state: 'interrupted', error: 'USER_CANCELED', bytesReceived: 10 * MB, totalBytes: 900 * MB }),\n    toFile({ id: 2, filename: 'song.mp3', state: 'in_progress', bytesReceived: 4 * MB, totalBytes: 8 * MB }),\n  ];\n  assert.deepEqual(wordsFor('building', files), ['song.mp3', '4 MB of 8 MB']);\n});\n"
+        },
+        "fix": [
+          {
+            "file": "extension/batch.js",
+            "find": "  const got = files.reduce((sum, file) => sum + file.got, 0);\n  const total = waiting.concat(done).every(file => file.total) && files.reduce((sum, file) => sum + file.total, 0);\n",
+            "replace": "  const got = showing.reduce((sum, file) => sum + file.got, 0);\n  const total = showing.every(file => file.total) && showing.reduce((sum, file) => sum + file.total, 0);\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai-data-profiler",
+    "name": "AI Data Profiler",
+    "about": "a tool that describes a table to an AI without showing it any rows",
+    "repo": "rishitha-muddana/ai-data-profiler",
+    "site": "https://rishitha-muddana.github.io/ai-data-profiler/",
+    "before": "29dc935",
+    "setup": "",
+    "needs": [
+      "python3 -c \"import duckdb, pytest\"",
+      "Python with duckdb and pytest"
+    ],
+    "testOne": "python3 -m pytest -q --no-header {file}",
+    "testAll": "python3 -m pytest -q",
+    "bugs": [
+      {
+        "fixedIn": "3ef107f",
+        "title": "In a small table, it gives everyone’s name and salary to the AI",
+        "file": "profiler/safe.py",
+        "line": 17,
+        "why": "It promises that the AI never sees a value that only a few rows share, but it checks that with a percentage. In a table of six people, one person is already 17%.",
+        "test": {
+          "file": "tests/test_six_people.py",
+          "code": "from profiler.ai import question\nfrom profiler.profile import profile\n\nPEOPLE = {\"Ana Silva\": 82000, \"Ben Okafor\": 91000, \"Chloe Park\": 67000, \"Dev Rao\": 120000, \"Eli Stein\": 74000, \"Fay Chen\": 99000}\n\n\ndef test_nobody_in_a_small_table_is_named(tmp_path):\n    path = tmp_path / \"staff.csv\"\n    path.write_text(\"name,salary\\n\" + \"\".join(f\"{name},{salary}\\n\" for name, salary in PEOPLE.items()))\n    table = profile(path)\n    text = question(table, table, True)\n\n    shown = [value for person in PEOPLE.items() for value in person if str(value) in text]\n    assert shown == []\n"
+        },
+        "fix": [
+          {
+            "file": "profiler/safe.py",
+            "find": "COMMON = 0.01\n",
+            "replace": "COMMON = 0.01\nENOUGH_ROWS = 10  # In a table of six people, one person is already 17% of the rows\nENOUGH_FOR_A_RANGE = 100\n"
+          },
+          {
+            "file": "profiler/safe.py",
+            "find": "        out[\"middle_90_percent\"] = [rounded(q[1]), rounded(q[5])]\n        out[\"typical\"] = rounded(q[3])\n",
+            "replace": "        if rows >= ENOUGH_FOR_A_RANGE:\n            out[\"middle_90_percent\"] = [rounded(q[1]), rounded(q[5])]\n            out[\"typical\"] = rounded(q[3])\n"
+          },
+          {
+            "file": "profiler/safe.py",
+            "find": "common = [v for v in c[\"values\"] if v[\"rows\"] >= rows * COMMON]",
+            "replace": "common = [v for v in c[\"values\"] if v[\"rows\"] >= max(rows * COMMON, ENOUGH_ROWS)]"
+          }
+        ],
+        "saved": {
+          "note": "This app is in Python, which browsers don’t run. Here’s what happened when the test ran.",
+          "before": "All six names and all six salaries are in the text for the AI",
+          "after": "None of them are"
+        },
+        "turnedDown": [
+          {
+            "why": "The first fix also changed what the AI is told about big tables, and one of the app’s own tests noticed.",
+            "fix": [
+              {
+                "file": "profiler/safe.py",
+                "find": "COMMON = 0.01\n",
+                "replace": "COMMON = 0.01\nENOUGH_ROWS = 10  # In a table of six people, one person is already 17% of the rows\nENOUGH_FOR_A_RANGE = 100\n"
+              },
+              {
+                "file": "profiler/safe.py",
+                "find": "        out[\"middle_90_percent\"] = [rounded(q[1]), rounded(q[5])]\n        out[\"typical\"] = rounded(q[3])\n",
+                "replace": "        if rows - c[\"missing\"] >= ENOUGH_FOR_A_RANGE:\n            out[\"middle_90_percent\"] = [rounded(q[1]), rounded(q[5])]\n            out[\"typical\"] = rounded(q[3])\n"
+              },
+              {
+                "file": "profiler/safe.py",
+                "find": "common = [v for v in c[\"values\"] if v[\"rows\"] >= rows * COMMON]",
+                "replace": "common = [v for v in c[\"values\"] if v[\"rows\"] >= max(rows * COMMON, ENOUGH_ROWS)]"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "fixedIn": "9eccb10",
+        "title": "It only hides names written with A to Z",
+        "file": "profiler/profile.py",
+        "line": 120,
+        "why": "It shows the AI the shape of a value, so “Ana Silva” becomes “AAA AAAAA”. But it only replaces the letters A to Z. A customer called 李小龙 goes through as is.",
+        "test": {
+          "file": "tests/test_every_alphabet.py",
+          "code": "from profiler.ai import question\nfrom profiler.profile import profile\n\nREGULARS = [\"李小龙\", \"Иван Петров\", \"अमित\"]\n\n\ndef test_names_are_hidden_in_every_alphabet(tmp_path):\n    path = tmp_path / \"orders.csv\"\n    rows = [f\"{i},{REGULARS[i % 6] if i % 6 < 3 else f'Guest {i}'}\" for i in range(300)]\n    path.write_text(\"order,customer\\n\" + \"\\n\".join(rows), encoding=\"utf-8\")\n    table = profile(path)\n    text = question(table, table, True)\n\n    assert [name for name in REGULARS if name in text] == []\n"
+        },
+        "fix": [
+          {
+            "file": "profiler/profile.py",
+            "find": "'[A-Za-z]', 'A', 'g'), '[0-9]', '9', 'g')\"",
+            "replace": "'[\\\\p{{L}}\\\\p{{M}}]', 'A', 'g'), '\\\\p{{N}}', '9', 'g')\""
+          }
+        ],
+        "saved": {
+          "note": "This app is in Python, which browsers don’t run. Here’s what happened when the test ran.",
+          "before": "李小龙, Иван Петров and अमित are in the text for the AI",
+          "after": "They show up as AAA, AAAA AAAAAA and AAAA"
+        }
       }
     ]
   }

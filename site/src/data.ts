@@ -13,7 +13,8 @@ export type RealChange = {
   january: { found: 'yes' | 'asks' | 'no'; says: string }; now: { found: 'yes' | 'no'; says: string };
 };
 type Test = { file: string; code: string };
-export type Bug = Finding & { fixedIn: string; run: { test: Test; fixed: Record<string, string> }; turnedDown: { why: string; reason: string; test: Test }[] };
+export type Saved = { note: string; before: string; after: string };
+export type Bug = Finding & { fixedIn: string; run?: { test: Test; fixed: Record<string, string> }; saved?: Saved; turnedDown: { why: string; reason: string }[] };
 export type App = { id: string; name: string; about: string; repo: string; site: string; before: string; code: Record<string, string>; bugs: Bug[] };
 type Tally = { bugs: number; january: { found: number; asked: number }; now: { found: number } };
 type Data = {
